@@ -32,7 +32,7 @@ export default {
   'nav.logo_subtitle': 'Your personalized AI study planner',
   'study_tip.title': 'Study Tip',
   'study_tip.content': 'Try the Pomodoro technique: 25 minutes of intense revision followed by a 5-minute break to stay sharp!',
-
+  'preferences.retake_semesters_retake': 'Previous semesters available for make-up work',
   // Buttons / Actions
   'action.add': 'Add',
   'action.edit': 'Edit',
@@ -477,6 +477,21 @@ export default {
   'progression.status_validated': 'Validated',
   'progression.status_failed': 'Failed',
   'progression.status_in_progress': 'In Progress',
+  'progression.status_not_started': 'Upcoming',
+
+  // Schedule conflict signals
+  'subjects.conflict_with': 'Conflict with',
+  'subjects.switch_free_group': 'Switch to',
+  'subjects.slot_occupied': 'Occupied',
+  'subjects.slot_free': 'Free',
+  'subjects.conflict_banner': 'schedule conflict(s) detected — switch the TD/TP group on highlighted courses.',
+
+  // Planning workflow stepper
+  'stepper.profile': 'Profile & Semester',
+  'stepper.courses': 'Courses & Groups',
+  'stepper.constraints': 'Constraints',
+  'stepper.availabilities': 'Availabilities & Timetable',
+  'stepper.ai_plan': 'AI Schedule',
 
   // Exams page
   'exams.title': 'Exam Schedule',

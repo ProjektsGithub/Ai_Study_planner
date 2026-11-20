@@ -161,7 +161,7 @@ export default {
   'calendar.empty_desc': 'Cliquez sur "Régénérer avec l\'IA" pour générer votre planning d\'étude optimisé.',
   'calendar.generating_plan': 'Génération du plan en cours...',
   'calendar.add_session': 'Ajouter une session',
-
+  'preferences.retake_semesters_retake': 'Semestres antérieurs disponibles pour rattrapage ',
   // AI Plan page
   'ai_plan.title': 'Plan d\'études IA',
   'ai_plan.subtitle': 'Votre emploi du temps hebdomadaire optimisé par l\'IA',
@@ -477,6 +477,21 @@ export default {
   'progression.status_validated': 'Validé',
   'progression.status_failed': 'Non validé',
   'progression.status_in_progress': 'En cours',
+  'progression.status_not_started': 'À venir',
+
+  // Schedule conflict signals
+  'subjects.conflict_with': 'Conflit avec',
+  'subjects.switch_free_group': 'Passer à',
+  'subjects.slot_occupied': 'Occupé',
+  'subjects.slot_free': 'Libre',
+  'subjects.conflict_banner': 'conflit(s) d\'horaire détecté(s) — changez le groupe TD/TP sur les cours signalés.',
+
+  // Planning workflow stepper
+  'stepper.profile': 'Profil & Semestre',
+  'stepper.courses': 'Cours & Groupes',
+  'stepper.constraints': 'Contraintes',
+  'stepper.availabilities': 'Disponibilités & Horaires',
+  'stepper.ai_plan': 'KI-Emploi du temps',
 
   // Exams page
   'exams.title': 'Planning des Examens',

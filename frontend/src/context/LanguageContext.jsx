@@ -29,8 +29,16 @@ export const LanguageProvider = ({ children }) => {
     localStorage.setItem('ui_lang', newLang);
   };
 
-  const t = (key, defaultText) => {
-    return translations[lang]?.[key] || translations['en']?.[key] || defaultText || key;
+  const t = (key, defaultOrParams) => {
+    const isParams = defaultOrParams !== null && typeof defaultOrParams === 'object';
+    const defaultText = isParams ? undefined : defaultOrParams;
+    let text = translations[lang]?.[key] || translations['en']?.[key] || defaultText || key;
+    if (isParams && typeof text === 'string') {
+      Object.entries(defaultOrParams).forEach(([k, v]) => {
+        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v ?? ''));
+      });
+    }
+    return text;
   };
 
   const getLocalizedName = (entity) => {

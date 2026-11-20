@@ -72,19 +72,19 @@ const menuGroups = [
     ]
   },
   {
-    titleKey: 'nav.group.planning',
+    titleKey: 'nav.group.settings',
     items: [
-      { path: '/ai-plan', labelKey: 'nav.create_plan', icon: <SparklesIcon /> },
-      { path: '/planner', labelKey: 'nav.my_study_plans', icon: <CalendarIcon /> },
-      { path: '/subjects', labelKey: 'nav.manage_courses', icon: <BookOpenIcon /> }
+      { path: '/preferences', labelKey: 'nav.preferences', icon: <PreferencesIcon /> },
+      { path: '/subjects', labelKey: 'nav.manage_courses', icon: <BookOpenIcon /> },
+      { path: '/constraints', labelKey: 'nav.off_days', icon: <CalendarDaysIcon /> },
+      { path: '/availabilities', labelKey: 'nav.availabilities', icon: <ClockIcon /> }
     ]
   },
   {
-    titleKey: 'nav.group.settings',
+    titleKey: 'nav.group.planning',
     items: [
-      { path: '/availabilities', labelKey: 'nav.availabilities', icon: <ClockIcon /> },
-      { path: '/preferences', labelKey: 'nav.preferences', icon: <PreferencesIcon /> },
-      { path: '/constraints', labelKey: 'nav.off_days', icon: <CalendarDaysIcon /> }
+      { path: '/ai-plan', labelKey: 'nav.create_plan', icon: <SparklesIcon /> },
+      { path: '/planner', labelKey: 'nav.my_study_plans', icon: <CalendarIcon /> }
     ]
   },
   {

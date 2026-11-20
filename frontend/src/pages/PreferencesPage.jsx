@@ -18,7 +18,7 @@ const SectionTitle = ({ children }) => (
 const RETAKE_RULES = {
   1: [],
   2: [],
-  3: [],
+  3: [1],
   4: [2],
   5: [1, 3],
   6: [2, 4],
@@ -100,7 +100,7 @@ const PreferencesPage = () => {
       if (profileRes.data) {
         const student = profileRes.data;
         const preferences = student.preferences || {};
-        
+
         setFormData({
           cursus: student.cursus || '',
           academic_level: student.academic_level || '',
@@ -143,7 +143,7 @@ const PreferencesPage = () => {
           const cursusRes = await apiClient.get(`/api/v1/academic/cursus?filiere_id=${acad.filiere_id}`);
           const fetchedCursusList = cursusRes.data || [];
           setCursusList(fetchedCursusList);
-          
+
           if (!profileRes.data?.cursus && acad.cursus_id) {
             const foundTrack = fetchedCursusList.find((c) => c.id === acad.cursus_id);
             if (foundTrack) {
@@ -349,7 +349,7 @@ const PreferencesPage = () => {
 
       setMessage({ type: 'success', text: t('preferences.success_saved', 'Profil académique et préférences enregistrés avec succès !') });
       await loadData();
-      
+
       // Force reload all academic data in context to ensure fresh data everywhere
       await fetchAllData();
     } catch (error) {
@@ -504,7 +504,7 @@ const PreferencesPage = () => {
                 <div>
                   <h3 className="text-sm font-bold text-amber-900 dark:text-amber-300">{t('preferences.retake_semesters', 'Semestres en Rattrapage (Wiederholung)')}</h3>
                   <p className="text-xs text-amber-700 dark:text-amber-400/70 mt-0.5">
-                    Semestres antérieurs disponibles pour rattrapage (S{currentSem}).
+                    {t('preferences.retake_semesters_retake', 'Semestres antérieurs disponibles pour rattrapage ')} (S{currentSem}).
                   </p>
                 </div>
               </div>
@@ -567,7 +567,7 @@ const PreferencesPage = () => {
                 required
               />
             </div>
-            
+
             <div className="md:col-span-2">
               <label htmlFor="personal_goals" className="block text-sm font-semibold text-white/70 mb-1.5">
                 {t('label.notes', 'Objectifs personnels')}
@@ -692,11 +692,10 @@ const PreferencesPage = () => {
 
         {/* Message Indicator */}
         {message && (
-          <div className={`rounded-xl p-4 flex items-center gap-3 border shadow-lg ${
-            message.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
-              : 'bg-red-500/10 border-red-500/20 text-red-300'
-          }`}>
+          <div className={`rounded-xl p-4 flex items-center gap-3 border shadow-lg ${message.type === 'success'
+            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
+            : 'bg-red-500/10 border-red-500/20 text-red-300'
+            }`}>
             <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               {message.type === 'success'
                 ? <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />

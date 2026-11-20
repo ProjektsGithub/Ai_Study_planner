@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAcademicData } from '../context/AcademicDataContext';
 import { useLanguage } from '../context/LanguageContext';
+import apiClient from '../api/client';
 import SemesterTimeline from '../components/progression/SemesterTimeline';
 import SubjectValidationStatus from '../components/progression/SubjectValidationStatus';
 import ECTSBreakdown from '../components/progression/ECTSBreakdown';
@@ -21,11 +22,27 @@ const ProgressionPage = () => {
   const { t } = useLanguage();
 
   const [selectedSemester, setSelectedSemester] = useState('S1');
+  const [semesterCourses, setSemesterCourses] = useState([]);
+  const [coursesLoading, setCoursesLoading] = useState(false);
+
+  const fetchSemesterCourses = useCallback(async () => {
+    setCoursesLoading(true);
+    try {
+      const res = await apiClient.get('/api/v1/ects/semester-courses');
+      setSemesterCourses(res.data?.courses || []);
+    } catch (err) {
+      console.error('Error fetching semester courses:', err);
+      setSemesterCourses([]);
+    } finally {
+      setCoursesLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetchECTSProgression();
     fetchSubjects();
-  }, [fetchECTSProgression, fetchSubjects]);
+    fetchSemesterCourses();
+  }, [fetchECTSProgression, fetchSubjects, fetchSemesterCourses]);
 
   // Current semester from profile (default to 1)
   const currentSemesterNum = academicProfile?.current_semester || 1;
@@ -33,14 +50,15 @@ const ProgressionPage = () => {
   useEffect(() => {
     if (academicProfile?.current_semester) {
       setSelectedSemester(`S${academicProfile.current_semester}`);
-      // Reload subjects when semester changes
       fetchSubjects();
+      fetchSemesterCourses();
     }
-  }, [academicProfile?.current_semester, fetchSubjects]);
+  }, [academicProfile?.current_semester, fetchSubjects, fetchSemesterCourses]);
 
-  // Filter subjects for the selected semester (support both 'S1' and 1)
+  // Filter courses for the selected semester (prefer catalog-backed semesterCourses, fallback to subjects)
   const targetSemNum = selectedSemester.replace('S', '');
-  const semesterSubjects = subjects.filter((s) => {
+  const sourceList = semesterCourses.length > 0 ? semesterCourses : subjects;
+  const semesterSubjects = sourceList.filter((s) => {
     const subSem = String(s.semester_number || s.semester || '').replace('S', '');
     return subSem === targetSemNum || String(s.semester) === selectedSemester;
   });
@@ -101,7 +119,7 @@ const ProgressionPage = () => {
             <span className="text-xs text-slate-400 dark:text-white/40">{semesterSubjects.length} {t('subjects.total_enrolled')}</span>
           </div>
 
-          {loading ? (
+          {loading || coursesLoading ? (
             <div className="flex justify-center py-10">
               <div className="w-8 h-8 rounded-full border-2 border-violet-500/20 border-t-violet-500 animate-spin" />
             </div>

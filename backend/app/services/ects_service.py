@@ -18,6 +18,10 @@ from sqlalchemy.orm import Session
 
 from app.models.ects_progress import ECTSProgress
 from app.models.grade import Grade
+from app.models.student_profile import StudentProfile
+from app.models.student_course_enrollment import StudentCourseEnrollment
+from app.models.course import Course
+from app.models.semester import Semester
 from app.schemas.ects_progress import (
     ECTSProgressionResponse,
     ECTSSemesterBreakdown,
@@ -33,15 +37,144 @@ class ECTSService:
     """Calculates and caches ECTS progression for students."""
 
     # ------------------------------------------------------------------
+    # Internal helper: combine catalog courses, enrollments, and grades
+    # ------------------------------------------------------------------
+
+    def _build_semester_course_map(self, db: Session, user_id: int) -> Dict[int, List[dict]]:
+        """
+        Build a per-semester map of courses for the student's cursus,
+        combining catalog courses, StudentCourseEnrollment statuses, and Grades.
+        """
+        profile = (
+            db.query(StudentProfile)
+            .filter(StudentProfile.user_id == user_id)
+            .first()
+        )
+        current_sem = profile.current_semester if profile and profile.current_semester else 1
+        retake_sems = set(profile.retake_semesters or []) if profile else set()
+
+        # Load student's grades indexed by normalized subject name / semester
+        all_grades = db.query(Grade).filter(Grade.user_id == user_id).all()
+        grades_by_sem: Dict[int, List[Grade]] = {}
+        for g in all_grades:
+            if g.semester is not None:
+                grades_by_sem.setdefault(g.semester, []).append(g)
+
+        # Load student's enrollments indexed by course_id
+        enrollments = (
+            db.query(StudentCourseEnrollment)
+            .filter(StudentCourseEnrollment.user_id == user_id)
+            .all()
+        )
+        enrollment_by_course: Dict[int, StudentCourseEnrollment] = {
+            e.course_id: e for e in enrollments
+        }
+
+        sem_map: Dict[int, List[dict]] = {}
+
+        if profile and profile.cursus_id:
+            semesters = (
+                db.query(Semester)
+                .filter(
+                    Semester.academic_track_id == profile.cursus_id,
+                    Semester.is_deleted == False,
+                )
+                .order_by(Semester.semester_number)
+                .all()
+            )
+            for sem in semesters:
+                sem_num = sem.semester_number
+                courses = (
+                    db.query(Course)
+                    .filter(
+                        Course.semester_id == sem.id,
+                        Course.is_deleted == False,
+                    )
+                    .order_by(Course.name)
+                    .all()
+                )
+                sem_grades = grades_by_sem.get(sem_num, [])
+                sem_items: List[dict] = []
+                for c in courses:
+                    enr = enrollment_by_course.get(c.id)
+                    # Try matching a grade by course/subject name if any
+                    matched_grade = next(
+                        (
+                            g
+                            for g in sem_grades
+                            if getattr(g, "subject", None)
+                            and g.subject
+                            and g.subject.name
+                            and g.subject.name.strip().lower() == c.name.strip().lower()
+                        ),
+                        None,
+                    )
+
+                    # Determine effective validation status
+                    if matched_grade and matched_grade.validation_status == ValidationStatus.VALIDATED.value:
+                        v_status = "validated"
+                    elif enr and enr.status == "validated":
+                        v_status = "validated"
+                    elif enr and enr.status == "retake":
+                        v_status = "failed"
+                    elif matched_grade and matched_grade.validation_status == ValidationStatus.FAILED.value:
+                        v_status = "failed"
+                    elif enr and enr.status in ("in_progress", "optional"):
+                        v_status = "in_progress"
+                    elif sem_num < current_sem and sem_num not in retake_sems:
+                        # Completed earlier semester not in retake
+                        v_status = "validated"
+                    elif sem_num == current_sem:
+                        v_status = "in_progress"
+                    else:
+                        v_status = "not_started"
+
+                    sem_items.append(
+                        {
+                            "id": f"course-{c.id}",
+                            "course_id": c.id,
+                            "name": c.name,
+                            "code": c.code,
+                            "semester_number": sem_num,
+                            "ects_credits": float(c.ects_credits) if c.ects_credits is not None else 0.0,
+                            "coefficient": float(c.coefficient) if c.coefficient is not None else 1.0,
+                            "validation_status": v_status,
+                            "grade": float(matched_grade.score) if matched_grade and matched_grade.score is not None else None,
+                        }
+                    )
+                sem_map[sem_num] = sem_items
+
+        return sem_map
+
+    def get_semester_courses(self, db: Session, user_id: int) -> List[dict]:
+        """Return flat list of cursus courses across all semesters with validation status."""
+        sem_map = self._build_semester_course_map(db, user_id)
+        result: List[dict] = []
+        for sem_num in sorted(sem_map.keys()):
+            result.extend(sem_map[sem_num])
+        return result
+
+    # ------------------------------------------------------------------
     # Core calculations
     # ------------------------------------------------------------------
 
     def calculate_ects_obtained(self, db: Session, user_id: int) -> float:
         """
-        Sum ECTS credits from all validated courses for a student.
+        Sum ECTS credits from all validated courses for a student
+        (combines validated Grades + validated cursus/enrollment courses without double-counting).
 
         Requirements: 3.1
         """
+        sem_map = self._build_semester_course_map(db, user_id)
+        if sem_map:
+            total = sum(
+                item["ects_credits"]
+                for items in sem_map.values()
+                for item in items
+                if item["validation_status"] == "validated" and item["ects_credits"]
+            )
+            return round(total, 2)
+
         validated_grades = (
             db.query(Grade)
             .filter(
@@ -139,27 +272,12 @@ class ECTSService:
 
     def get_progression(self, db: Session, user_id: int) -> ECTSProgressionResponse:
         """
-        Return the stored ECTSProgress record (recalculate if missing).
+        Return fresh ECTS progression so validated enrollments and semester changes
+        are reflected immediately.
 
         Requirements: 3.1–3.4, 3.8
         """
-        record = (
-            db.query(ECTSProgress)
-            .filter(ECTSProgress.user_id == user_id)
-            .first()
-        )
-        if record is None:
-            # No stored record — calculate fresh
-            return self.calculate_progression(db, user_id)
-
-        return ECTSProgressionResponse(
-            user_id=user_id,
-            ects_obtained=round(record.ects_obtained, 2),
-            ects_required=round(record.ects_required, 2),
-            ects_remaining=round(record.ects_remaining, 2),
-            progression_percentage=round(record.progression_percentage, 2),
-            last_calculated_at=record.last_calculated_at,
-        )
+        return self.calculate_progression(db, user_id)
 
     # ------------------------------------------------------------------
     # Semester breakdown
@@ -171,11 +289,45 @@ class ECTSService:
         """
         Calculate ECTS obtained and remaining per semester.
 
-        Groups validated grades by semester column and calculates
-        the breakdown.
+        Uses cursus catalog courses enriched with enrollments & grades when available,
+        falling back to Grade records otherwise.
 
         Requirements: 3.5, 3.6
         """
+        sem_map = self._build_semester_course_map(db, user_id)
+        if sem_map:
+            breakdown: List[ECTSSemesterBreakdown] = []
+            for sem_num in sorted(sem_map.keys()):
+                items = sem_map[sem_num]
+                ects_obtained = round(
+                    sum(
+                        item["ects_credits"]
+                        for item in items
+                        if item["validation_status"] == "validated" and item["ects_credits"]
+                    ),
+                    2,
+                )
+                ects_total = round(
+                    sum(item["ects_credits"] for item in items if item["ects_credits"]),
+                    2,
+                ) or 30.0
+                ects_remaining = round(max(0.0, ects_total - ects_obtained), 2)
+                progression = (
+                    round((ects_obtained / ects_total) * 100, 2)
+                    if ects_total > 0
+                    else 0.0
+                )
+                breakdown.append(
+                    ECTSSemesterBreakdown(
+                        semester=sem_num,
+                        ects_obtained=ects_obtained,
+                        ects_required=ects_total,
+                        ects_remaining=ects_remaining,
+                        progression_percentage=progression,
+                    )
+                )
+            return breakdown
+
         all_grades = (
             db.query(Grade)
             .filter(Grade.user_id == user_id, Grade.semester.isnot(None))

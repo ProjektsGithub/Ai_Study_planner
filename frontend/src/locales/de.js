@@ -298,6 +298,7 @@ export default {
   'subjects.tp_lab': 'Praktikum (Labor)',
   'subjects.select_group': 'Gruppe wählen',
   'subjects.fixed_slot': 'Fest',
+  'preferences.retake_semesters_retake': 'Vorherige Semester zur Wiederholung verfügbar',
 
   // Availabilities
   'availabilities.title': 'Meine Verfügbarkeiten',
@@ -477,6 +478,21 @@ export default {
   'progression.status_validated': 'Bestanden',
   'progression.status_failed': 'Nicht bestanden',
   'progression.status_in_progress': 'Laufend',
+  'progression.status_not_started': 'Ausstehend',
+
+  // Schedule conflict signals
+  'subjects.conflict_with': 'Konflikt mit',
+  'subjects.switch_free_group': 'Wechseln zu',
+  'subjects.slot_occupied': 'Belegt',
+  'subjects.slot_free': 'Frei',
+  'subjects.conflict_banner': 'Zeitkonflikt(e) erkannt — bitte Übung-/Praktikum-Gruppe bei den markierten Kursen wechseln.',
+
+  // Planning workflow stepper
+  'stepper.profile': 'Profil & Semester',
+  'stepper.courses': 'Kurse & Gruppen',
+  'stepper.constraints': 'Einschränkungen',
+  'stepper.availabilities': 'Verfügbarkeit & Stundenplan',
+  'stepper.ai_plan': 'KI-Stundenplan',
 
   // Exams page
   'exams.title': 'Prüfungsplan',

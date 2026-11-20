@@ -1,8 +1,31 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
+
+// ─── Schedule conflict helpers ─────────────────────────────────────────────────
+const parseTimeToMinutes = (timeStr) => {
+  if (!timeStr) return null;
+  const parts = String(timeStr).split(':');
+  const h = parseInt(parts[0], 10);
+  const m = parseInt(parts[1] || '0', 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+};
+
+const slotsOverlap = (slotA, slotB) => {
+  if (!slotA || !slotB) return false;
+  if (String(slotA.day_of_week).toLowerCase() !== String(slotB.day_of_week).toLowerCase()) {
+    return false;
+  }
+  const aStart = parseTimeToMinutes(slotA.start_time);
+  const aEnd = parseTimeToMinutes(slotA.end_time);
+  const bStart = parseTimeToMinutes(slotB.start_time);
+  const bEnd = parseTimeToMinutes(slotB.end_time);
+  if (aStart === null || aEnd === null || bStart === null || bEnd === null) return false;
+  return aStart < bEnd && bStart < aEnd;
+};
 
 // ─── Status style config ───────────────────────────────────────────────────────
 const STATUS_STYLES = {
@@ -153,7 +176,7 @@ const StatusDropdown = ({ courseId, currentStatus, onStatusChange, saving }) => 
 };
 
 // ─── Course row ───────────────────────────────────────────────────────────────
-const CourseRow = ({ course, onStatusChange, onGroupChange, savingId }) => {
+const CourseRow = ({ course, onStatusChange, onGroupChange, savingId, findSlotConflict }) => {
   const { t } = useLanguage();
   const style = course.enrollment_status ? STATUS_STYLES[course.enrollment_status] : null;
 
@@ -162,15 +185,31 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId }) => {
   const tdSlots = slots.filter((s) => s.session_type === 'TD');
   const tpSlots = slots.filter((s) => s.session_type === 'TP');
 
+  const isCourseActive = Boolean(course.enrollment_status && course.enrollment_status !== 'validated');
+  const activeTdSlot = tdSlots.find((s) => s.id === course.selected_td_slot_id) || tdSlots[0] || null;
+  const activeTpSlot = tpSlots.find((s) => s.id === course.selected_tp_slot_id) || tpSlots[0] || null;
+
+  const tdConflict = isCourseActive && activeTdSlot ? findSlotConflict?.(course.id, 'TD', activeTdSlot) : null;
+  const tpConflict = isCourseActive && activeTpSlot ? findSlotConflict?.(course.id, 'TP', activeTpSlot) : null;
+
+  const freeTdSlot = tdConflict
+    ? tdSlots.find((s) => s.id !== activeTdSlot?.id && !findSlotConflict?.(course.id, 'TD', s))
+    : null;
+  const freeTpSlot = tpConflict
+    ? tpSlots.find((s) => s.id !== activeTpSlot?.id && !findSlotConflict?.(course.id, 'TP', s))
+    : null;
+
   return (
     <div
       id={`course-row-${course.id}`}
       className={`
         flex items-start sm:items-center gap-4 px-5 py-3.5 rounded-xl transition-all duration-200
         border group flex-col sm:flex-row
-        ${style
-          ? `bg-slate-50/50 border-slate-100 hover:bg-slate-50 dark:bg-white/[0.03] dark:border-white/8 dark:hover:bg-white/[0.05]`
-          : 'bg-transparent border-transparent hover:bg-slate-50/30 hover:border-slate-100 dark:hover:bg-white/[0.02] dark:hover:border-white/5'
+        ${tdConflict || tpConflict
+          ? 'bg-red-50/40 border-red-200 dark:bg-red-500/[0.06] dark:border-red-500/30'
+          : style
+            ? `bg-slate-50/50 border-slate-100 hover:bg-slate-50 dark:bg-white/[0.03] dark:border-white/8 dark:hover:bg-white/[0.05]`
+            : 'bg-transparent border-transparent hover:bg-slate-50/30 hover:border-slate-100 dark:hover:bg-white/[0.02] dark:hover:border-white/5'
         }
       `}
     >
@@ -223,9 +262,13 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId }) => {
             {tdSlots.length === 1 && (
               <span
                 title={`${tdSlots[0].day_of_week} ${tdSlots[0].start_time}-${tdSlots[0].end_time} [${tdSlots[0].group_name || 'Groupe 1'}]`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${
+                  tdConflict
+                    ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40'
+                    : 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30'
+                }`}
               >
-                <span>📝</span>
+                <span>{tdConflict ? '⚠️' : '📝'}</span>
                 <span>{t('subjects.td_tutorial', 'TD')}:</span>
                 <span className="font-mono">{t(`days.${tdSlots[0].day_of_week}`, tdSlots[0].day_of_week.slice(0, 3))} {tdSlots[0].start_time}–{tdSlots[0].end_time}</span>
                 <span className="opacity-75 font-normal">({tdSlots[0].group_name || 'Groupe 1'})</span>
@@ -233,19 +276,35 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId }) => {
             )}
 
             {tdSlots.length > 1 && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30">
-                <span>📝</span>
+              <div
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${
+                  tdConflict
+                    ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40'
+                    : 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30'
+                }`}
+              >
+                <span>{tdConflict ? '⚠️' : '📝'}</span>
                 <span>{t('subjects.td_tutorial', 'TD')}:</span>
                 <select
                   value={course.selected_td_slot_id || tdSlots[0].id}
                   onChange={(e) => onGroupChange?.(course.id, 'TD', Number(e.target.value))}
-                  className="bg-transparent border-none text-[10px] font-semibold text-purple-900 dark:text-purple-200 focus:ring-0 cursor-pointer p-0 underline"
+                  className={`bg-transparent border-none text-[10px] font-semibold focus:ring-0 cursor-pointer p-0 underline ${
+                    tdConflict ? 'text-red-800 dark:text-red-200' : 'text-purple-900 dark:text-purple-200'
+                  }`}
                 >
-                  {tdSlots.map((s) => (
-                    <option key={s.id} value={s.id} className="text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800">
-                      {s.group_name || `Groupe ${s.id}`} ({t(`days.${s.day_of_week}`, s.day_of_week.slice(0, 3))} {s.start_time}–{s.end_time})
-                    </option>
-                  ))}
+                  {tdSlots.map((s) => {
+                    const optConflict = isCourseActive ? findSlotConflict?.(course.id, 'TD', s) : null;
+                    const tag = isCourseActive
+                      ? optConflict
+                        ? ` · ⚠ ${t('subjects.slot_occupied', 'Occupé')}`
+                        : ` · ✓ ${t('subjects.slot_free', 'Libre')}`
+                      : '';
+                    return (
+                      <option key={s.id} value={s.id} className="text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800">
+                        {s.group_name || `Groupe ${s.id}`} ({t(`days.${s.day_of_week}`, s.day_of_week.slice(0, 3))} {s.start_time}–{s.end_time}){tag}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
             )}
@@ -254,9 +313,13 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId }) => {
             {tpSlots.length === 1 && (
               <span
                 title={`${tpSlots[0].day_of_week} ${tpSlots[0].start_time}-${tpSlots[0].end_time} [${tpSlots[0].group_name || 'Lab 1'}]`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${
+                  tpConflict
+                    ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                }`}
               >
-                <span>🧪</span>
+                <span>{tpConflict ? '⚠️' : '🧪'}</span>
                 <span>{t('subjects.tp_lab', 'TP')}:</span>
                 <span className="font-mono">{t(`days.${tpSlots[0].day_of_week}`, tpSlots[0].day_of_week.slice(0, 3))} {tpSlots[0].start_time}–{tpSlots[0].end_time}</span>
                 <span className="opacity-75 font-normal">({tpSlots[0].group_name || 'Lab 1'})</span>
@@ -264,20 +327,70 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId }) => {
             )}
 
             {tpSlots.length > 1 && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
-                <span>🧪</span>
+              <div
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${
+                  tpConflict
+                    ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                }`}
+              >
+                <span>{tpConflict ? '⚠️' : '🧪'}</span>
                 <span>{t('subjects.tp_lab', 'TP')}:</span>
                 <select
                   value={course.selected_tp_slot_id || tpSlots[0].id}
                   onChange={(e) => onGroupChange?.(course.id, 'TP', Number(e.target.value))}
-                  className="bg-transparent border-none text-[10px] font-semibold text-emerald-900 dark:text-emerald-200 focus:ring-0 cursor-pointer p-0 underline"
+                  className={`bg-transparent border-none text-[10px] font-semibold focus:ring-0 cursor-pointer p-0 underline ${
+                    tpConflict ? 'text-red-800 dark:text-red-200' : 'text-emerald-900 dark:text-emerald-200'
+                  }`}
                 >
-                  {tpSlots.map((s) => (
-                    <option key={s.id} value={s.id} className="text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800">
-                      {s.group_name || `Lab ${s.id}`} ({t(`days.${s.day_of_week}`, s.day_of_week.slice(0, 3))} {s.start_time}–{s.end_time})
-                    </option>
-                  ))}
+                  {tpSlots.map((s) => {
+                    const optConflict = isCourseActive ? findSlotConflict?.(course.id, 'TP', s) : null;
+                    const tag = isCourseActive
+                      ? optConflict
+                        ? ` · ⚠ ${t('subjects.slot_occupied', 'Occupé')}`
+                        : ` · ✓ ${t('subjects.slot_free', 'Libre')}`
+                      : '';
+                    return (
+                      <option key={s.id} value={s.id} className="text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800">
+                        {s.group_name || `Lab ${s.id}`} ({t(`days.${s.day_of_week}`, s.day_of_week.slice(0, 3))} {s.start_time}–{s.end_time}){tag}
+                      </option>
+                    );
+                  })}
                 </select>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Conflict alert & quick switch button */}
+        {(tdConflict || tpConflict) && (
+          <div className="flex items-center gap-2 mt-2 flex-wrap">
+            {tdConflict && (
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-500/15 border border-red-200 dark:border-red-500/30 text-[11px] text-red-700 dark:text-red-300">
+                <span>⚠ {t('subjects.td_tutorial', 'TD')}: {t('subjects.conflict_with', 'Conflit avec')} <strong>{tdConflict.courseName}</strong></span>
+                {freeTdSlot && (
+                  <button
+                    type="button"
+                    onClick={() => onGroupChange?.(course.id, 'TD', freeTdSlot.id)}
+                    className="px-2 py-0.5 rounded-md bg-red-600 hover:bg-red-500 text-white font-semibold text-[10px] transition-colors"
+                  >
+                    ⇄ {t('subjects.switch_free_group', 'Passer à')} {freeTdSlot.group_name || `Groupe ${freeTdSlot.id}`}
+                  </button>
+                )}
+              </div>
+            )}
+            {tpConflict && (
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-500/15 border border-red-200 dark:border-red-500/30 text-[11px] text-red-700 dark:text-red-300">
+                <span>⚠ {t('subjects.tp_lab', 'TP')}: {t('subjects.conflict_with', 'Conflit avec')} <strong>{tpConflict.courseName}</strong></span>
+                {freeTpSlot && (
+                  <button
+                    type="button"
+                    onClick={() => onGroupChange?.(course.id, 'TP', freeTpSlot.id)}
+                    className="px-2 py-0.5 rounded-md bg-red-600 hover:bg-red-500 text-white font-semibold text-[10px] transition-colors"
+                  >
+                    ⇄ {t('subjects.switch_free_group', 'Passer à')} {freeTpSlot.group_name || `Lab ${freeTpSlot.id}`}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -298,7 +411,7 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId }) => {
 };
 
 // ─── Teaching Unit group card ─────────────────────────────────────────────────
-const TeachingUnitGroup = ({ tuName, tuCode, tuEcts, courses, onStatusChange, onGroupChange, savingId }) => {
+const TeachingUnitGroup = ({ tuName, tuCode, tuEcts, courses, onStatusChange, onGroupChange, savingId, findSlotConflict }) => {
   const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(false);
   const enrolled = courses.filter((c) => c.enrollment_status).length;
@@ -353,6 +466,7 @@ const TeachingUnitGroup = ({ tuName, tuCode, tuEcts, courses, onStatusChange, on
               onStatusChange={onStatusChange}
               onGroupChange={onGroupChange}
               savingId={savingId}
+              findSlotConflict={findSlotConflict}
             />
           ))}
         </div>
@@ -472,6 +586,64 @@ const SubjectsPage = () => {
       console.error('Failed to save group slot:', err);
     }
   }, [data]);
+
+  // ── Occupied schedule slots & conflict detector ─────────────────────────────
+  const occupiedSlots = useMemo(() => {
+    const list = [];
+    const activeCourses = (data?.courses || []).filter(
+      (c) => c.enrollment_status && c.enrollment_status !== 'validated'
+    );
+    activeCourses.forEach((c) => {
+      const slots = c.schedule_slots || [];
+      slots
+        .filter((s) => s.session_type === 'CM')
+        .forEach((s) => list.push({ courseId: c.id, courseName: c.name, type: 'CM', slot: s }));
+
+      const tdSlots = slots.filter((s) => s.session_type === 'TD');
+      if (tdSlots.length > 0) {
+        const chosenTd = tdSlots.find((s) => s.id === c.selected_td_slot_id) || tdSlots[0];
+        if (chosenTd) list.push({ courseId: c.id, courseName: c.name, type: 'TD', slot: chosenTd });
+      }
+
+      const tpSlots = slots.filter((s) => s.session_type === 'TP');
+      if (tpSlots.length > 0) {
+        const chosenTp = tpSlots.find((s) => s.id === c.selected_tp_slot_id) || tpSlots[0];
+        if (chosenTp) list.push({ courseId: c.id, courseName: c.name, type: 'TP', slot: chosenTp });
+      }
+    });
+    return list;
+  }, [data]);
+
+  const findSlotConflict = useCallback(
+    (courseId, type, candidateSlot) => {
+      if (!candidateSlot) return null;
+      return (
+        occupiedSlots.find(
+          (entry) =>
+            !(entry.courseId === courseId && entry.type === type) &&
+            slotsOverlap(entry.slot, candidateSlot)
+        ) || null
+      );
+    },
+    [occupiedSlots]
+  );
+
+  const conflictCount = useMemo(() => {
+    let count = 0;
+    const activeCourses = (data?.courses || []).filter(
+      (c) => c.enrollment_status && c.enrollment_status !== 'validated'
+    );
+    activeCourses.forEach((c) => {
+      const slots = c.schedule_slots || [];
+      const tdSlots = slots.filter((s) => s.session_type === 'TD');
+      const tpSlots = slots.filter((s) => s.session_type === 'TP');
+      const activeTd = tdSlots.find((s) => s.id === c.selected_td_slot_id) || tdSlots[0];
+      const activeTp = tpSlots.find((s) => s.id === c.selected_tp_slot_id) || tpSlots[0];
+      if (activeTd && findSlotConflict(c.id, 'TD', activeTd)) count += 1;
+      if (activeTp && findSlotConflict(c.id, 'TP', activeTp)) count += 1;
+    });
+    return count;
+  }, [data, findSlotConflict]);
 
   // ── Filtered courses ────────────────────────────────────────────────────────
   const filteredCourses = data?.courses?.filter((c) => {
@@ -672,6 +844,16 @@ const SubjectsPage = () => {
         ))}
       </div>
 
+      {/* ── Schedule conflict alert banner ── */}
+      {conflictCount > 0 && (
+        <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-xs font-semibold">
+          <span className="text-base leading-none">⚠️</span>
+          <span>
+            {conflictCount} {t('subjects.conflict_banner', 'conflit(s) d\'horaire détecté(s) — changez le groupe TD/TP sur les cours signalés.')}
+          </span>
+        </div>
+      )}
+
       {/* ── Course groups (current semester) ── */}
       {filteredCourses.filter(c => !c.is_retake).length === 0 && !hasRetakeCourses ? (
         <div className="text-center py-16 text-slate-500 dark:text-slate-400">
@@ -691,6 +873,7 @@ const SubjectsPage = () => {
               onStatusChange={handleStatusChange}
               onGroupChange={handleGroupChange}
               savingId={savingId}
+              findSlotConflict={findSlotConflict}
             />
           ))}
 
@@ -723,6 +906,7 @@ const SubjectsPage = () => {
                           onStatusChange={handleStatusChange}
                           onGroupChange={handleGroupChange}
                           savingId={savingId}
+                          findSlotConflict={findSlotConflict}
                         />
                       </div>
                     ))}

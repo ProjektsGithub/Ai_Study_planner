@@ -71,3 +71,20 @@ async def recalculate_ects(
     Useful after importing grades or if progression seems stale.
     """
     return ects_service.calculate_progression(db, current_user.id)
+
+
+@router.get(
+    "/semester-courses",
+    summary="Get cursus courses by semester with validation status",
+)
+async def get_semester_courses(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Return all courses of the student's cursus across semesters,
+    enriched with validation status (validated, in_progress, failed, not_started)
+    and grades when available.
+    """
+    courses = ects_service.get_semester_courses(db, current_user.id)
+    return {"courses": courses, "total": len(courses)}

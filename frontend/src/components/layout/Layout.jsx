@@ -6,6 +6,7 @@ import Footer from './Footer';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import Breadcrumbs from './Breadcrumbs';
+import PlanningStepper from './PlanningStepper';
 import NotificationPanel from '../NotificationPanel';
 import ChatBot from '../ChatBot';
 import apiClient from '../../api/client';
@@ -59,6 +60,7 @@ const Layout = ({ children }) => {
           
           <main className="flex-1 overflow-y-auto px-4 md:px-8 py-6 w-full">
             <Breadcrumbs />
+            <PlanningStepper />
             {/* Support both: legacy children prop and nested route Outlet */}
             {children ?? <Outlet />}
           </main>
