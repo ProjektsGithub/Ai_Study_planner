@@ -23,7 +23,7 @@ const ForgotPasswordPage = () => {
       await apiClient.post('/api/v1/auth/forgot-password', { email });
       setSubmitted(true);
     } catch {
-      // On affiche quand même le message de succès pour ne pas révéler si l'email existe
+      // Still show the success message to avoid revealing whether the email exists
       setSubmitted(true);
     } finally {
       setLoading(false);
@@ -55,7 +55,7 @@ const ForgotPasswordPage = () => {
           </div>
 
           {submitted ? (
-            /* ── État succès ── */
+            /* ── Success state ── */
             <div className="text-center space-y-6">
               <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
                 <svg className="w-8 h-8 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

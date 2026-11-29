@@ -730,7 +730,7 @@ Example:
             print(f"[AI_SERVICE] Payload size: {len(str(payload))} bytes")
             print(f"[AI_SERVICE] Prompt length: {len(prompt)} chars")
             
-            # Timeout granulaire : 30s pour connexion, 300s pour lecture, 30s pour écriture
+            # Granular timeout: 30s connect, 300s read, 30s write
             timeout = httpx.Timeout(connect=30.0, read=300.0, write=30.0, pool=30.0)
             
             print(f"[AI_SERVICE] Creating httpx client with timeout: connect=30s, read=300s...")
@@ -750,7 +750,7 @@ Example:
                 result = response.json()
                 print(f"[AI_SERVICE] [OK] JSON parsed successfully")
                 
-                # Log la taille de la réponse
+                # Log response size
                 generated_text = result.get("generated_text", "")
                 print(f"[AI_SERVICE] Generated text length: {len(generated_text)} chars")
                 

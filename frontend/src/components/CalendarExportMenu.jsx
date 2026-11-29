@@ -12,7 +12,7 @@ const CalendarExportMenu = ({ planId, sessions = [], disabled = false }) => {
   const [error, setError] = useState(null);
   const menuRef = useRef(null);
 
-  // Fermer le menu si on clique à l'extérieur
+  // Close menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
@@ -23,7 +23,7 @@ const CalendarExportMenu = ({ planId, sessions = [], disabled = false }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Téléchargement .ics
+  // Download .ics file
   const handleDownloadIcs = useCallback(async () => {
     if (!planId) return;
     setDownloading(true);
@@ -50,11 +50,11 @@ const CalendarExportMenu = ({ planId, sessions = [], disabled = false }) => {
     }
   }, [planId]);
 
-  // Deep-link Google Calendar (première session seulement pour démonstration)
+  // Google Calendar deep-link (first session only as demo)
   const handleOpenGoogleCalendar = useCallback(() => {
     if (!sessions || sessions.length === 0) return;
 
-    // On ouvre Google Calendar avec la première session comme exemple
+    // Open Google Calendar with the first session as an example
     const first = sessions[0];
     const title = encodeURIComponent(
       `${first.subject?.name || 'Étude'} — ${first.task_type || 'Session'}`
@@ -63,7 +63,7 @@ const CalendarExportMenu = ({ planId, sessions = [], disabled = false }) => {
       `Plan d'étude AI — ${first.subject?.name || ''} (${first.task_type || ''})`
     );
 
-    // Format dates pour Google Calendar: YYYYMMDDTHHmmss
+    // Format dates for Google Calendar: YYYYMMDDTHHmmss
     const now = new Date();
     const [sh, sm] = (first.start_time || '09:00').split(':').map(Number);
     const [eh, em] = (first.end_time || '10:00').split(':').map(Number);
@@ -152,7 +152,7 @@ const CalendarExportMenu = ({ planId, sessions = [], disabled = false }) => {
             }
           `}</style>
 
-          {/* Télécharger .ics */}
+          {/* Download .ics */}
           <button
             id="calendar-download-ics-btn"
             onClick={handleDownloadIcs}
@@ -192,7 +192,7 @@ const CalendarExportMenu = ({ planId, sessions = [], disabled = false }) => {
             </div>
           </button>
 
-          {/* Séparateur */}
+          {/* Divider */}
           <div style={{ height: 1, background: 'rgba(255,255,255,0.07)', margin: '4px 6px' }} />
 
           {/* Google Calendar deep-link */}
@@ -221,7 +221,7 @@ const CalendarExportMenu = ({ planId, sessions = [], disabled = false }) => {
             }}
             onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
           >
-            {/* Google Calendar logo (coloré) */}
+            {/* Google Calendar logo (colored) */}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <rect x="3" y="4" width="18" height="18" rx="2" fill="#4285F4" opacity="0.2" />
               <rect x="3" y="4" width="18" height="18" rx="2" stroke="#4285F4" strokeWidth="1.5" />

@@ -166,7 +166,7 @@ const SessionEditor = ({ session, subjects = [], onSave, onDelete, onClose, isOp
 
         <form onSubmit={handleSubmit}>
           <div className="px-6 py-5 space-y-5">
-            {/* Matière */}
+            {/* Subject */}
             <div>
               <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
                 {t('session_editor.subject', 'Matière')}
@@ -184,7 +184,7 @@ const SessionEditor = ({ session, subjects = [], onSave, onDelete, onClose, isOp
               {errors.subject_id && <p className="mt-1.5 text-xs text-red-400 font-semibold">{errors.subject_id}</p>}
             </div>
 
-            {/* Type d'activité */}
+            {/* Activity type */}
             <div>
               <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
                 {t('session_editor.task_type', "Type d'activité")}

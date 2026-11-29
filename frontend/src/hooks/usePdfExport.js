@@ -1,6 +1,6 @@
 /**
- * usePdfExport — Hook réutilisable pour l'export PDF d'un plan d'étude
- * Appelle /api/v1/exports/plans/{planId}/pdf et déclenche un téléchargement automatique
+ * usePdfExport — Reusable hook for exporting a study plan as PDF
+ * Calls /api/v1/exports/plans/{planId}/pdf and triggers an automatic download
  */
 import { useState, useCallback } from 'react';
 import apiClient from '../api/client';

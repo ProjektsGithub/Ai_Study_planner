@@ -1,8 +1,7 @@
 """
 Application configuration
 """
-from pydantic_settings import BaseSettings
-from pydantic import ConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List
 
 
@@ -56,7 +55,7 @@ class Settings(BaseSettings):
     # Rate Limiting
     RATE_LIMIT_PER_MINUTE: int = 100
 
-    # Email / SMTP (mot de passe oublié)
+    # Email / SMTP (forgot password)
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
     SMTP_USER: str = ""
@@ -69,7 +68,7 @@ class Settings(BaseSettings):
         """Convert ALLOWED_ORIGINS string to list"""
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",")]
     
-    model_config = ConfigDict(
+    model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True
     )

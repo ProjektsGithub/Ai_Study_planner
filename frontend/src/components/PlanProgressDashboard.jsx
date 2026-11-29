@@ -3,12 +3,12 @@ import PropTypes from 'prop-types';
 import { useLanguage } from '../context/LanguageContext';
 
 const TASK_CONFIG = {
-  lecture_review:    { icon: '📖', color: '#4f46e5', bg: '#f5f3ff' },
+  lecture_review: { icon: '📖', color: '#4f46e5', bg: '#f5f3ff' },
   exercise_practice: { icon: '✏️', color: '#c2410c', bg: '#fff7ed' },
-  exam_preparation:  { icon: '📝', color: '#b91c1c', bg: '#fef2f2' },
-  project_work:      { icon: '🔧', color: '#047857', bg: '#ecfdf5' },
-  reading:           { icon: '📚', color: '#1d4ed8', bg: '#eff6ff' },
-  practice:          { icon: '🎯', color: '#be185d', bg: '#fdf2f8' },
+  exam_preparation: { icon: '📝', color: '#b91c1c', bg: '#fef2f2' },
+  project_work: { icon: '🔧', color: '#047857', bg: '#ecfdf5' },
+  reading: { icon: '📚', color: '#1d4ed8', bg: '#eff6ff' },
+  practice: { icon: '🎯', color: '#be185d', bg: '#fdf2f8' },
 };
 
 // ── Animated progress bar (Light Theme) ───────────────────────────────────────
@@ -49,7 +49,7 @@ const PlanProgressDashboard = ({ sessions = [] }) => {
       if (s.completed) bySubject[s.subject_name].completed++;
       // Calculate hours
       const [sh, sm] = (s.start_time || '0:0').split(':').map(Number);
-      const [eh, em] = (s.end_time   || '0:0').split(':').map(Number);
+      const [eh, em] = (s.end_time || '0:0').split(':').map(Number);
       bySubject[s.subject_name].hours += (eh * 60 + em - sh * 60 - sm) / 60;
     });
 
@@ -136,7 +136,7 @@ const PlanProgressDashboard = ({ sessions = [] }) => {
         )}
       </div>
 
-      {/* ── Card 2 : Par type de tâche ── */}
+      {/* ── Card 2: By task type ── */}
       <div style={{
         borderRadius: 12, border: '1px solid #e5e7eb',
         background: '#ffffff', padding: 20, position: 'relative', overflow: 'hidden',
@@ -151,7 +151,7 @@ const PlanProgressDashboard = ({ sessions = [] }) => {
           🎯 {t('session_editor.task_type', 'Par type d\'activité')}
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {Object.entries(stats.byType).sort((a,b) => b[1].total - a[1].total).map(([type, data]) => {
+          {Object.entries(stats.byType).sort((a, b) => b[1].total - a[1].total).map(([type, data]) => {
             const cfg = TASK_CONFIG[type] || TASK_CONFIG.lecture_review;
             const pct = data.total > 0 ? (data.completed / data.total) * 100 : 0;
             const label = t(`task.${type}`, type);
@@ -173,7 +173,7 @@ const PlanProgressDashboard = ({ sessions = [] }) => {
         </div>
       </div>
 
-      {/* ── Card 3 : Par matière ── */}
+      {/* ── Card 3: By subject ── */}
       <div style={{
         borderRadius: 12, border: '1px solid #e5e7eb',
         background: '#ffffff', padding: 20, position: 'relative', overflow: 'hidden',
@@ -195,8 +195,10 @@ const PlanProgressDashboard = ({ sessions = [] }) => {
               return (
                 <div key={subject}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5, fontSize: 12 }}>
-                    <span style={{ color: '#1f2937', fontWeight: 700, maxWidth: '65%',
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{
+                      color: '#1f2937', fontWeight: 700, maxWidth: '65%',
+                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+                    }}>
                       {subject}
                     </span>
                     <span style={{ color: '#4b5563', fontSize: 11, fontWeight: 500 }}>

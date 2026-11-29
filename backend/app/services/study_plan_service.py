@@ -674,7 +674,7 @@ class StudyPlanService:
         except Exception as e:
             # Rollback transaction - the old plan is NOT touched
             self.db.rollback()
-            # Log l'erreur complète pour debug
+            # Log full error for debugging
             import traceback
             print(f"\n[STUDY_PLAN_SERVICE ERROR] Failed to save plan:")
             print(f"Error: {str(e)}")

@@ -1,6 +1,6 @@
 """
-Calendar Service — Export iCal (.ics) des plans d'étude
-Compatible Google Calendar, Apple Calendar, Outlook
+Calendar Service — iCal (.ics) export for study plans
+Compatible with Google Calendar, Apple Calendar, and Outlook
 """
 from datetime import datetime, timedelta, timezone, date
 from typing import Optional
@@ -13,7 +13,7 @@ from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
-# Mapping jours français → numéro (lundi = 0)
+# Weekday mapping to index (Monday = 0)
 DAY_MAP = {
     "Monday": 0, "Tuesday": 1, "Wednesday": 2,
     "Thursday": 3, "Friday": 4, "Saturday": 5, "Sunday": 6,
@@ -21,24 +21,24 @@ DAY_MAP = {
 
 
 class CalendarService:
-    """Service de génération de fichiers iCalendar (.ics)"""
+    """Service for generating iCalendar (.ics) files"""
 
     def __init__(self, db: Session):
         self.db = db
 
     def generate_ics(self, plan_id: str, user: User) -> str:
         """
-        Génère un fichier .ics pour un plan d'étude donné.
+        Generate an .ics file for a given study plan.
 
         Args:
-            plan_id: UUID du plan d'étude (champ plan_id)
-            user: Utilisateur authentifié
+            plan_id: Study plan UUID (plan_id field)
+            user: Authenticated user
 
         Returns:
-            Contenu du fichier .ics en chaîne de caractères
+            iCalendar (.ics) content as a string
 
         Raises:
-            ValueError: Si le plan n'est pas trouvé
+            ValueError: If the plan is not found
         """
         plan = self.db.query(StudyPlan).filter(
             StudyPlan.plan_id == plan_id,
@@ -52,7 +52,7 @@ class CalendarService:
             StudySession.study_plan_id == plan.id
         ).all()
 
-        # Déterminer la date de début de semaine
+        # Determine week start date
         week_start: date = plan.week_start if hasattr(plan, "week_start") and plan.week_start else date.today()
 
         lines = [
@@ -95,13 +95,13 @@ class CalendarService:
         week_start: date,
         user: User,
     ) -> list[str]:
-        """Convertit une session d'étude en bloc VEVENT iCal."""
+        """Convert a study session into an iCal VEVENT block."""
         try:
-            # Résoudre la date exacte à partir du jour de la semaine
+            # Resolve exact date from day of the week
             day_offset = DAY_MAP.get(session.day, 0)
             session_date = week_start + timedelta(days=day_offset)
 
-            # Parser les heures — start_time/end_time sont des objets Python time
+            # Parse times — start_time/end_time are Python time objects
             st = session.start_time
             et = session.end_time
             if hasattr(st, 'hour'):
@@ -109,7 +109,7 @@ class CalendarService:
                 sh, sm = st.hour, st.minute
                 eh, em = et.hour, et.minute
             else:
-                # Fallback si c'est une string "HH:MM"
+                # Fallback if string "HH:MM"
                 sh, sm = map(int, str(st).split(":"))
                 eh, em = map(int, str(et).split(":"))
 
@@ -122,13 +122,13 @@ class CalendarService:
                 eh, em, 0, tzinfo=timezone.utc
             )
 
-            # Nom du sujet
+            # Subject name
             subject_name = session.subject.name if session.subject else "Matière inconnue"
             task_type = getattr(session, "task_type", "Étude")
             
-            # Échapper les caractères spéciaux pour iCal (RFC 5545)
+            # Escape special characters for iCal (RFC 5545)
             def escape_ical_text(text: str) -> str:
-                """Échappe les caractères spéciaux pour le format iCal"""
+                """Escape special characters for iCal format"""
                 return text.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
             
             summary = escape_ical_text(f"{subject_name} — {task_type}")
@@ -141,7 +141,7 @@ class CalendarService:
             uid = f"session-{session.id}-plan-{session.study_plan_id}@aiplanner"
             now_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
             
-            # Utiliser la timezone Europe/Paris au lieu de UTC
+            # Use Europe/Paris timezone instead of UTC
             dt_start_local = datetime(
                 session_date.year, session_date.month, session_date.day,
                 sh, sm, 0
@@ -180,7 +180,7 @@ class CalendarService:
         location: str = "",
     ) -> str:
         """
-        Génère un deep-link Google Calendar pour pré-remplir la création d'un événement.
+        Generate a Google Calendar deep-link to pre-fill event creation.
         Format: https://calendar.google.com/calendar/render?action=TEMPLATE&...
         """
         fmt = "%Y%m%dT%H%M%S"

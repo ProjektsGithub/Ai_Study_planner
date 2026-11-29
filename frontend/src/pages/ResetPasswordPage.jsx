@@ -16,7 +16,7 @@ const ResetPasswordPage = () => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  // Rediriger si pas de token dans l'URL
+  // Redirect if no token is present in the URL
   useEffect(() => {
     if (!token) navigate('/forgot-password', { replace: true });
   }, [token, navigate]);
@@ -55,7 +55,7 @@ const ResetPasswordPage = () => {
         new_password: formData.new_password,
       });
       setSuccess(true);
-      // Rediriger vers login après 3 secondes
+      // Redirect to login after 3 seconds
       setTimeout(() => navigate('/login', { replace: true }), 3000);
     } catch (err) {
       const detail = err.response?.data?.detail;
@@ -67,11 +67,11 @@ const ResetPasswordPage = () => {
     }
   };
 
-  // Indicateur de force du mot de passe
+  // Password strength indicator
   const getPasswordStrength = (pwd) => {
     if (!pwd) return { score: 0, label: '', color: 'transparent' };
     let score = 0;
-    if (pwd.length >= 8)  score++;
+    if (pwd.length >= 8) score++;
     if (pwd.length >= 12) score++;
     if (/[A-Z]/.test(pwd)) score++;
     if (/[0-9]/.test(pwd)) score++;
@@ -110,7 +110,7 @@ const ResetPasswordPage = () => {
           </div>
 
           {success ? (
-            /* ── État succès ── */
+            /* ── Success state ── */
             <div className="text-center space-y-6">
               <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
                 <svg className="w-8 h-8 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

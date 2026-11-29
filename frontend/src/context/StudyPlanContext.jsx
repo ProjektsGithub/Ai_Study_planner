@@ -70,9 +70,9 @@ export const StudyPlanProvider = ({ children }) => {
   }, [isAuthenticated]);
 
   /**
-   * generatePlan — SSE streaming (nouveau)
-   * POST /study-plans/stream → SSE events token par token
-   * Pas de polling, pas de timeout
+   * generatePlan — SSE streaming (new)
+   * POST /study-plans/stream → token-by-token SSE events
+   * No polling, no timeout
    */
   const generatePlan = async (weekStart, forceRegenerate = false, customLanguage = null) => {
     setGenerating(true);
@@ -163,8 +163,8 @@ export const StudyPlanProvider = ({ children }) => {
 
 
   const regeneratePlan = async () => {
-    // Réutilise generatePlan avec force_regenerate=true
-    // Le backend /stream gère déjà la suppression du plan existant
+    // Reuses generatePlan with force_regenerate=true
+    // The backend /stream endpoint already handles deleting the existing plan
     const today = new Date();
     const dayOfWeek = today.getDay();
     const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;

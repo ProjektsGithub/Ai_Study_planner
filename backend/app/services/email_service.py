@@ -1,6 +1,6 @@
 """
-Email Service — Mot de passe oublié
-Supporte SMTP réel ou mode dev (log dans la console)
+Email Service — Password Reset
+Supports real SMTP or dev mode (console logging)
 """
 import logging
 import smtplib
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 class EmailService:
-    """Service d'envoi d'emails transactionnels."""
+    """Transactional email delivery service."""
 
     def __init__(self):
         self.smtp_host: Optional[str] = getattr(settings, "SMTP_HOST", None)
@@ -26,25 +26,25 @@ class EmailService:
         self.frontend_url: str = getattr(settings, "FRONTEND_URL", "http://localhost:5173")
 
     def _is_configured(self) -> bool:
-        """Vérifie si le SMTP est configuré."""
+        """Check whether SMTP is configured."""
         return bool(self.smtp_host and self.smtp_user and self.smtp_password)
 
     def send_password_reset_email(self, recipient_email: str, recipient_name: str, reset_token: str) -> bool:
         """
-        Envoie l'email de réinitialisation du mot de passe.
+        Send the password reset email.
 
         Args:
-            recipient_email: Adresse email du destinataire
-            recipient_name:  Nom complet du destinataire
-            reset_token:     Token sécurisé de réinitialisation
+            recipient_email: Recipient email address
+            recipient_name:  Recipient full name
+            reset_token:     Secure password reset token
 
         Returns:
-            True si l'envoi a réussi (ou mode dev), False sinon
+            True if sent successfully (or in dev mode), False otherwise
         """
         reset_link = f"{self.frontend_url}/reset-password?token={reset_token}"
 
         if not self._is_configured():
-            # Mode développement — afficher le lien dans les logs
+            # Development mode — print reset link in logs
             logger.warning("⚠️  SMTP non configuré — mode développement actif.")
             logger.info("=" * 60)
             logger.info("📧 EMAIL DE RÉINITIALISATION (MODE DEV)")
@@ -59,7 +59,7 @@ class EmailService:
             msg["From"] = self.smtp_from
             msg["To"] = recipient_email
 
-            # Version texte brut
+            # Plain text version
             text_body = f"""Bonjour {recipient_name},
 
 Vous avez demandé la réinitialisation de votre mot de passe.
@@ -72,7 +72,7 @@ Si vous n'avez pas fait cette demande, ignorez cet email. Votre mot de passe ne 
 L'équipe AI Study Planner
 """
 
-            # Version HTML
+            # HTML version
             html_body = f"""<!DOCTYPE html>
 <html>
 <head>

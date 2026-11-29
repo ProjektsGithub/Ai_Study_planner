@@ -439,9 +439,9 @@ async def chat(
 @router.get("/lora/status")
 async def lora_status(current_user: User = Depends(get_current_user)):
     """
-    Diagnostique l'état LoRA :
-    - Si LORA_ENABLED=True et AI_SERVICE_TYPE=colab, interroge /lora/list sur Colab.
-    - Retourne les adapters disponibles sur Drive + ceux en cache GPU.
+    Diagnose LoRA status:
+    - If LORA_ENABLED=True and AI_SERVICE_TYPE=colab, queries /lora/list on Colab.
+    - Returns available adapters on Drive + those cached on GPU.
     """
     lora_enabled = getattr(settings, "LORA_ENABLED", False)
     lora_adapter = getattr(settings, "LORA_DEFAULT_ADAPTER", None)

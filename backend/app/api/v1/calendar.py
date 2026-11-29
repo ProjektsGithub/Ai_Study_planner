@@ -19,15 +19,15 @@ async def export_plan_to_ics(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Génère et retourne un fichier iCalendar (.ics) pour le plan d'étude donné.
+    Generate and return an iCalendar (.ics) file for the given study plan.
 
-    Le fichier est compatible avec Google Calendar, Apple Calendar et Outlook.
-    Chaque session de travail devient un événement distinct.
+    Compatible with Google Calendar, Apple Calendar, and Outlook.
+    Each study session becomes a separate calendar event.
 
     Args:
-        plan_id: ID du plan d'étude
+        plan_id: Study plan ID
     Returns:
-        Fichier .ics en réponse streaming (Content-Type: text/calendar)
+        Streaming .ics file response (Content-Type: text/calendar)
     """
     try:
         service = CalendarService(db)

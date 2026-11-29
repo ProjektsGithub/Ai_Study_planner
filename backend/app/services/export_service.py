@@ -521,7 +521,7 @@ class StatBox(Flowable):
 # ─── Export Service ─────────────────────────────────────────────────────────
 
 class ExportService:
-    """Service d'export PDF premium, lumineux et complet pour plans d'étude IA."""
+    """Premium, luminous, and comprehensive PDF export service for AI study plans."""
 
     MAX_FILE_SIZE   = 10 * 1024 * 1024   # 10 MB
     TIMEOUT_SECONDS = 15
@@ -692,7 +692,7 @@ class ExportService:
         story = []
 
         # ════════════════════════════════════════════════════════════════════
-        # PAGE 1 : VUE D'ENSEMBLE & EMPLOI DU TEMPS HEBDOMADAIRE (VISUEL)
+        # PAGE 1: OVERVIEW & WEEKLY TIMETABLE (VISUAL)
         # ════════════════════════════════════════════════════════════════════
         story.extend(self._build_header_page1(
             user_name=user_name,
@@ -717,7 +717,7 @@ class ExportService:
         story.extend(self._build_legend(subject_colors, has_academic=len(academic_slots) > 0, page_size=page_size, margin=margin))
 
         # ════════════════════════════════════════════════════════════════════
-        # PAGE 2 : FEUILLE DE ROUTE PÉDAGOGIQUE & CONSIGNES DÉTAILLÉES (IA)
+        # PAGE 2: STUDY ROADMAP & DETAILED GUIDELINES (AI)
         # ════════════════════════════════════════════════════════════════════
         story.append(PageBreak())
 
@@ -750,7 +750,7 @@ class ExportService:
         buffer.seek(0)
         return buffer
 
-    # ── Page 1 : En-tête Luminous ──────────────────────────────────────────
+    # ── Page 1: Luminous Header ──────────────────────────────────────────────
 
     def _build_header_page1(
         self,
@@ -1062,7 +1062,7 @@ class ExportService:
         elements.append(t)
         return elements
 
-    # ── Page 2 : En-tête Luminous ──────────────────────────────────────────
+    # ── Page 2: Luminous Header ──────────────────────────────────────────────
 
     def _build_header_page2(
         self,
@@ -1095,7 +1095,7 @@ class ExportService:
         ]))
         return [table]
 
-    # ── Page 2 : Stratégie IA & Conseils Pédagogiques (plan.summary) ────────
+    # ── Page 2: AI Strategy & Study Tips (plan.summary) ──────────────────────
 
     def _build_ai_strategy(self, plan: StudyPlan, page_size: tuple, margin: float) -> list:
         usable_w = page_size[0] - 2 * margin
@@ -1122,7 +1122,7 @@ class ExportService:
         ]))
         return [table]
 
-    # ── Page 2 : Tableau Objectifs par Matière & Échéances d'Examens ────────
+    # ── Page 2: Subject Goals & Exam Deadlines Table ─────────────────────────
 
     def _build_subject_goals(
         self,
@@ -1234,7 +1234,7 @@ class ExportService:
         elements.append(t)
         return elements
 
-    # ── Page 2 : Programme Détaillé des Sessions avec Notes (Directives IA) ──
+    # ── Page 2: Detailed Session Schedule with Notes (AI Directives) ─────────
 
     def _build_detailed_sessions(
         self,
@@ -1315,7 +1315,7 @@ class ExportService:
         elements.append(t)
         return elements
 
-    # ── Page 2 : Encadré Conseils Méthodologiques ──────────────────────────
+    # ── Page 2: Methodology Tips Box ─────────────────────────────────────────
 
     def _build_study_tips(self, page_size: tuple, margin: float) -> list:
         usable_w = page_size[0] - 2 * margin

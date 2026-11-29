@@ -341,29 +341,29 @@ async def forgot_password(
     db: Session = Depends(get_db),
 ):
     """
-    Demande de réinitialisation du mot de passe.
+    Request a password reset.
 
-    Envoie un email avec un lien de réinitialisation valable 1 heure.
-    Retourne toujours le même message pour ne pas révéler si l'email existe.
+    Sends an email containing a reset link valid for 1 hour.
+    Always returns the same message to avoid revealing whether the email exists.
     """
     user = db.query(User).filter(User.email == request.email).first()
 
-    # Réponse générique même si l'utilisateur n'existe pas (sécurité)
+    # Generic response even if the user does not exist (security)
     generic_message = "Si cet email est associé à un compte, vous recevrez un lien de réinitialisation dans quelques minutes."
 
     if not user or not user.is_active:
         return {"message": generic_message}
 
-    # Générer un token sécurisé
+    # Generate a secure token
     raw_token = secrets.token_urlsafe(48)
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
 
-    # Stocker le hash en DB avec expiration 1 heure
+    # Store the hash in DB with 1-hour expiration
     user.reset_password_token = token_hash
     user.reset_password_token_expires = datetime.now(timezone.utc) + timedelta(hours=1)
     db.commit()
 
-    # Envoyer l'email (le token en clair est transmis dans l'URL)
+    # Send email (the plain token is passed in the URL)
     email_service = EmailService()
     email_service.send_password_reset_email(
         recipient_email=user.email,
@@ -380,12 +380,12 @@ async def reset_password(
     db: Session = Depends(get_db),
 ):
     """
-    Réinitialise le mot de passe à partir d'un token valide.
+    Reset the password using a valid token.
 
-    - **token**: Token reçu par email
-    - **new_password**: Nouveau mot de passe (min. 8 caractères)
+    - **token**: Token received by email
+    - **new_password**: New password (min. 8 characters)
     """
-    # Hasher le token reçu pour le comparer au hash stocké
+    # Hash the received token to compare it with the stored hash
     token_hash = hashlib.sha256(request.token.encode()).hexdigest()
 
     user = db.query(User).filter(
@@ -398,7 +398,7 @@ async def reset_password(
             detail="Token de réinitialisation invalide ou expiré.",
         )
 
-    # Vérifier l'expiration
+    # Check expiration
     if not user.reset_password_token_expires:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -410,7 +410,7 @@ async def reset_password(
         expires = expires.replace(tzinfo=timezone.utc)
 
     if datetime.now(timezone.utc) > expires:
-        # Nettoyer le token expiré
+        # Clear expired token
         user.reset_password_token = None
         user.reset_password_token_expires = None
         db.commit()
@@ -419,7 +419,7 @@ async def reset_password(
             detail="Token de réinitialisation expiré. Veuillez refaire une demande.",
         )
 
-    # Valider la force du nouveau mot de passe
+    # Validate strength of the new password
     is_valid, error_message = validate_password_strength(request.new_password)
     if not is_valid:
         raise HTTPException(
@@ -427,7 +427,7 @@ async def reset_password(
             detail=error_message,
         )
 
-    # Mettre à jour le mot de passe et invalider le token
+    # Update password and invalidate token
     user.password_hash = get_password_hash(request.new_password)
     user.reset_password_token = None
     user.reset_password_token_expires = None
