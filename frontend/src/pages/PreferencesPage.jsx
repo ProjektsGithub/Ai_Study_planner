@@ -462,7 +462,7 @@ const PreferencesPage = () => {
                   onChange={handleAcademicFieldChange}
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((num) => (
-                    <option key={num} value={num}>S{num}{num === 7 ? ' (Étendu)' : ''}</option>
+                    <option key={num} value={num}>S{num}{num === 7 ? ` (${t('preferences.extended', 'Extended')})` : ''}</option>
                   ))}
                 </select>
                 {errors.current_semester && (
@@ -579,7 +579,7 @@ const PreferencesPage = () => {
                 onChange={handlePrefChange}
                 rows={3}
                 className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all text-sm"
-                placeholder="Ex: Valider avec mention, préparer mon stage..."
+                placeholder={t('preferences.goals_placeholder', 'e.g. Graduate with honors, prepare for internship...')}
               />
             </div>
           </div>

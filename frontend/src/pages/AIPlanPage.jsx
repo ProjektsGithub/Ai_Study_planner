@@ -184,7 +184,7 @@ const AIPlanPage = () => {
         is_fixed: item.is_fixed,
         is_academic_fixed: true,
         room_location: item.room_location,
-        notes: `${typeLabel}${groupSuffix} - ${item.room_location || 'Salle non spécifiée'}`,
+        notes: `${typeLabel}${groupSuffix} - ${item.room_location || t('label.room_unspecified', 'Room not specified')}`,
         completed: false,
       };
     });

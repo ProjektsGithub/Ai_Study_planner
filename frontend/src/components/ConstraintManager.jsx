@@ -218,7 +218,7 @@ const ConstraintManager = () => {
                   <div className="flex gap-1.5 ml-4 flex-shrink-0">
                     <button
                       onClick={() => toggleActive(constraint)}
-                      title={constraint.active ? 'Désactiver' : 'Activer'}
+                      title={constraint.active ? t('label.deactivate', 'Deactivate') : t('label.activate', 'Activate')}
                       className={`p-1.5 rounded-lg transition-all ${constraint.active ? 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10' : 'text-slate-400 dark:text-white/30 hover:bg-slate-100 dark:hover:bg-white/8'}`}
                     >
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

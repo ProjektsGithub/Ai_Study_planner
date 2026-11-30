@@ -57,10 +57,10 @@ const LoginPage = () => {
         const isAdmin = roles.some((r) => ADMIN_ROLES.includes(r.role_name));
         navigate(isAdmin ? '/admin/dashboard' : '/dashboard', { replace: true });
       } else {
-        setErrors({ submit: result.error || 'Échec de la connexion' });
+        setErrors({ submit: result.error || t('auth.login_failed', 'Login failed') });
       }
     } catch {
-      setErrors({ submit: 'Une erreur est survenue. Veuillez réessayer.' });
+      setErrors({ submit: t('auth.generic_error', 'An error occurred. Please try again.') });
     } finally {
       setLoading(false);
     }

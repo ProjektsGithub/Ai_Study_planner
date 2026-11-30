@@ -1,8 +1,11 @@
 import PropTypes from 'prop-types';
+import { useLanguage } from '../../context/LanguageContext';
 import Badge from '../ui/Badge';
 import Tooltip from '../ui/Tooltip';
 
 const RiskIndicator = ({ level = 'low', factors = [], showTooltip = true }) => {
+  const { t } = useLanguage();
+
   const getVariant = () => {
     if (level === 'high') return 'error';
     if (level === 'medium') return 'warning';
@@ -10,9 +13,9 @@ const RiskIndicator = ({ level = 'low', factors = [], showTooltip = true }) => {
   };
 
   const getLabel = () => {
-    if (level === 'high') return 'Risque Élevé';
-    if (level === 'medium') return 'Risque Moyen';
-    return 'Risque Faible';
+    if (level === 'high') return t('risk.high', 'High Risk');
+    if (level === 'medium') return t('risk.medium', 'Medium Risk');
+    return t('risk.low', 'Low Risk');
   };
 
   const getIcon = () => {

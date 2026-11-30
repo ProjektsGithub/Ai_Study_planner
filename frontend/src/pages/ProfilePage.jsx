@@ -55,7 +55,7 @@ const ProfilePage = () => {
         name: accountData.name,
         email: accountData.email,
       });
-      setAccountMessage({ type: 'success', text: t('profile.title', 'Profil') + ' mis à jour !' });
+      setAccountMessage({ type: 'success', text: `${t('profile.title', 'Profile')} ${t('profile.updated', 'updated!')}` });
       
       // Update local storage avatar choice
       localStorage.setItem('user_avatar_idx', avatarIndex.toString());
@@ -65,7 +65,7 @@ const ProfilePage = () => {
       }, 1200);
     } catch (err) {
       console.error('Account update error:', err);
-      setAccountMessage({ type: 'error', text: formatApiError(err, 'Erreur lors de la mise à jour.') });
+      setAccountMessage({ type: 'error', text: formatApiError(err, t('profile.update_error', 'Error while updating.')) });
     } finally {
       setUpdatingAccount(false);
     }
@@ -82,7 +82,7 @@ const ProfilePage = () => {
     }
     
     if (passwordData.newPassword.length < 8) {
-      setPasswordErrors({ newPassword: 'Au moins 8 caractères requis' });
+      setPasswordErrors({ newPassword: t('profile.password_min', 'At least 8 characters required') });
       return;
     }
     
@@ -92,7 +92,7 @@ const ProfilePage = () => {
         current_password: passwordData.currentPassword,
         new_password: passwordData.newPassword,
       });
-      setPasswordMessage({ type: 'success', text: 'Mot de passe modifié avec succès !' });
+      setPasswordMessage({ type: 'success', text: t('profile.password_changed', 'Password changed successfully!') });
       setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (err) {
       console.error('Password change error:', err);

@@ -107,15 +107,15 @@ const WeeklyCalendarView = ({
               <span style={{ fontSize: 10, fontWeight: 800, color: '#1e40af', textTransform: 'uppercase' }}>
                 🎓 {t('academic.legend_academic', 'Cours Scolaires')}:
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#1e3a8a', fontWeight: 600 }} title="Cours Magistral">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#1e3a8a', fontWeight: 600 }} title={t('academic.type_cm', 'Lecture (CM)')}>
                 <span style={{ width: 8, height: 8, borderRadius: 2, background: '#2563eb', display: 'inline-block' }} />
                 CM
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#6d28d9', fontWeight: 600 }} title="Travaux Dirigés">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#6d28d9', fontWeight: 600 }} title={t('academic.type_td', 'Tutorial (TD)')}>
                 <span style={{ width: 8, height: 8, borderRadius: 2, background: '#7c3aed', display: 'inline-block' }} />
                 TD
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#047857', fontWeight: 600 }} title="Travaux Pratiques">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#047857', fontWeight: 600 }} title={t('academic.type_tp', 'Lab (TP)')}>
                 <span style={{ width: 8, height: 8, borderRadius: 2, background: '#059669', display: 'inline-block' }} />
                 TP
               </span>
@@ -254,7 +254,7 @@ const WeeklyCalendarView = ({
                       const durMin = (eh * 60 + em) - (sh * 60 + sm);
                       const heightPx = (durMin / 60) * ROW_H;
                       const topPx = (sm / 60) * ROW_H;
-                      const info = getSessionCategoryInfo(session);
+                      const info = getSessionCategoryInfo(session, lang);
                       const rawTitle = session.course_name || session.subject_name || session.title || t('task.university_class', 'Cours');
                       const simplifiedTitle = simplifyCourseName(rawTitle, 24);
                       const done = session.completed;

@@ -39,11 +39,11 @@ const SessionViewModal = ({
   onEdit,
   onDelete
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   if (!isOpen || !session) return null;
 
-  const categoryInfo = getSessionCategoryInfo(session);
+  const categoryInfo = getSessionCategoryInfo(session, lang);
   const isAcademic = categoryInfo.isCourse;
   const icon = categoryInfo.icon || TASK_ICONS[session.task_type] || '📖';
   const badgeStyle = TASK_BG[session.task_type] || 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30';
@@ -116,7 +116,7 @@ const SessionViewModal = ({
                 {dayLabel}
               </p>
               <p className="text-xs font-semibold text-indigo-300 mt-0.5">
-                ⏱ {session.start_time?.substring(0,5)} - {session.end_time?.substring(0,5)} ({durationMinutes} min)
+                ⏱ {session.start_time?.substring(0, 5)} - {session.end_time?.substring(0, 5)} ({durationMinutes} min)
               </p>
             </div>
 
@@ -158,11 +158,10 @@ const SessionViewModal = ({
             <button
               type="button"
               onClick={handleCompleteClick}
-              className={`w-full sm:flex-1 py-3 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all shadow-lg ${
-                session.completed
+              className={`w-full sm:flex-1 py-3 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all shadow-lg ${session.completed
                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
                   : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30 hover:-translate-y-0.5'
-              }`}
+                }`}
             >
               <span>{session.completed ? `✅ ${t('action.completed', 'Terminé')}` : `✅ ${t('action.mark_completed', 'Marquer comme terminé')}`}</span>
               <span className="text-xs font-normal opacity-80">({durationMinutes} min)</span>

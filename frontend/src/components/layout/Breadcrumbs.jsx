@@ -1,20 +1,23 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useLanguage } from '../../context/LanguageContext';
 
-const routeNames = {
-  dashboard: 'Dashboard',
-  progression: 'Progression Académique',
-  subjects: 'Matières',
-  exams: 'Examens',
-  'ai-plan': 'Planning IA',
-  recommendations: 'Recommandations IA',
-  profile: 'Profil',
-  availabilities: 'Disponibilités',
-  constraints: 'Contraintes',
-  planner: 'Planificateur',
+const routeNameKeys = {
+  dashboard: 'nav.dashboard',
+  progression: 'progression.title',
+  subjects: 'nav.manage_courses',
+  exams: 'exams.title',
+  'ai-plan': 'nav.create_plan',
+  recommendations: 'nav.recommendations',
+  profile: 'nav.my_profile',
+  preferences: 'nav.preferences',
+  availabilities: 'nav.availabilities',
+  constraints: 'nav.off_days',
+  planner: 'nav.my_study_plans',
 };
 
 const Breadcrumbs = () => {
   const { pathname } = useLocation();
+  const { t } = useLanguage();
   const pathnames = pathname.split('/').filter((x) => x);
 
   if (pathnames.length === 0) return null;
@@ -25,12 +28,13 @@ const Breadcrumbs = () => {
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
         </svg>
-        Accueil
+        {t('nav.home', 'Home')}
       </Link>
       {pathnames.map((value, index) => {
         const to = `/${pathnames.slice(0, index + 1).join('/')}`;
         const isLast = index === pathnames.length - 1;
-        const name = routeNames[value] || value.charAt(0).toUpperCase() + value.slice(1);
+        const labelKey = routeNameKeys[value];
+        const name = labelKey ? t(labelKey) : value.charAt(0).toUpperCase() + value.slice(1);
 
         return (
           <div key={to} className="flex items-center gap-2">

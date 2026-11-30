@@ -1,7 +1,9 @@
 import PropTypes from 'prop-types';
+import { useLanguage } from '../../context/LanguageContext';
 import ConfettiAnimation from './ConfettiAnimation';
 
 const MilestoneCelebration = ({ milestoneTitle, percentage, milestoneMessage, onClose }) => {
+  const { t } = useLanguage();
   return (
     <div className="fixed inset-0 z-[99] flex items-center justify-center bg-slate-950/85 backdrop-blur-md animate-fade-in">
       <ConfettiAnimation duration={5000} />
@@ -42,11 +44,11 @@ const MilestoneCelebration = ({ milestoneTitle, percentage, milestoneMessage, on
 
         {/* Header & Description */}
         <span className="text-xs uppercase font-extrabold tracking-widest text-violet-400 bg-violet-500/10 border border-violet-500/20 px-3 py-1 rounded-full">
-          Palier Atteint
+          {t('gamification.milestone_badge', 'Milestone Reached')}
         </span>
-        <h2 className="text-2xl font-black text-white mt-4 mb-2">{milestoneTitle || 'Nouveau Cap ECTS'}</h2>
+        <h2 className="text-2xl font-black text-white mt-4 mb-2">{milestoneTitle || t('gamification.milestone_default_title', 'New ECTS Milestone')}</h2>
         <p className="text-white/60 text-sm leading-relaxed mb-8">
-          {milestoneMessage || `Félicitations, vous avez validé plus de ${percentage}% de vos crédits d'études nécessaires.`}
+          {milestoneMessage || t('gamification.milestone_default_msg', { percentage })}
         </p>
 
         {/* Close Button */}
@@ -54,7 +56,7 @@ const MilestoneCelebration = ({ milestoneTitle, percentage, milestoneMessage, on
           onClick={onClose}
           className="w-full py-3.5 bg-gradient-to-r from-violet-600 to-indigo-500 hover:from-violet-500 hover:to-indigo-400 text-white font-bold rounded-2xl shadow-glow-sm hover:shadow-glow-violet hover:-translate-y-0.5 transition-all text-sm"
         >
-          Continuer l'aventure
+          {t('gamification.continue', 'Continue')}
         </button>
       </div>
     </div>

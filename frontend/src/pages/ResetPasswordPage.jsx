@@ -32,7 +32,7 @@ const ResetPasswordPage = () => {
     if (!formData.new_password) {
       newErrors.new_password = 'Nouveau mot de passe requis';
     } else if (formData.new_password.length < 8) {
-      newErrors.new_password = 'Le mot de passe doit contenir au moins 8 caractères';
+      newErrors.new_password = t('auth.min_8_chars', 'Minimum 8 characters');
     }
     if (!formData.confirm_password) {
       newErrors.confirm_password = 'Veuillez confirmer le mot de passe';
@@ -60,7 +60,7 @@ const ResetPasswordPage = () => {
     } catch (err) {
       const detail = err.response?.data?.detail;
       setErrors({
-        submit: typeof detail === 'string' ? detail : 'Erreur lors de la réinitialisation. Le lien est peut-être expiré.',
+        submit: typeof detail === 'string' ? detail : t('auth.reset_error', 'Reset failed. The link may have expired.'),
       });
     } finally {
       setLoading(false);

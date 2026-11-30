@@ -28,11 +28,11 @@ const RegisterPage = () => {
   const validateForm = () => {
     const newErrors = {};
     if (!formData.fullName) newErrors.fullName = 'Nom complet requis';
-    else if (formData.fullName.length < 2) newErrors.fullName = 'Minimum 2 caractères';
+    else if (formData.fullName.length < 2) newErrors.fullName = t('auth.min_2_chars', 'Minimum 2 characters');
     if (!formData.email) newErrors.email = 'Email requis';
     else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Email invalide';
     if (!formData.password) newErrors.password = 'Mot de passe requis';
-    else if (formData.password.length < 8) newErrors.password = 'Minimum 8 caractères';
+    else if (formData.password.length < 8) newErrors.password = t('auth.min_8_chars', 'Minimum 8 characters');
     else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(formData.password))
       newErrors.password = 'Doit contenir majuscule, minuscule et chiffre';
     if (!formData.confirmPassword) newErrors.confirmPassword = 'Confirmation requise';
@@ -53,10 +53,10 @@ const RegisterPage = () => {
         // Redirect to Preferences (Step 1 of onboarding) for new accounts
         navigate('/preferences');
       } else {
-        setErrors({ submit: result.error || "Échec de l'inscription" });
+        setErrors({ submit: result.error || t('auth.register_failed', 'Registration failed') });
       }
     } catch {
-      setErrors({ submit: 'Une erreur est survenue. Veuillez réessayer.' });
+      setErrors({ submit: t('auth.generic_error', 'An error occurred. Please try again.') });
     } finally {
       setLoading(false);
     }

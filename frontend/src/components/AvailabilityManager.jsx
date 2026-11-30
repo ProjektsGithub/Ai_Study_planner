@@ -238,7 +238,13 @@ const AvailabilityManager = () => {
                               color: '#ffffff'
                             }}
                           >
-                            {item.session_type === 'CM' ? '🏛️ Cours (CM)' : item.session_type === 'TD' ? '📝 TD (Travaux Dirigés)' : item.session_type === 'TP' ? '🧪 TP (Travaux Pratiques)' : '🎯 Examen'}
+                            {item.session_type === 'CM'
+                              ? `🏛️ ${t('academic.type_cm', 'Lecture (CM)')}`
+                              : item.session_type === 'TD'
+                              ? `📝 ${t('academic.type_td', 'Tutorial (TD)')}`
+                              : item.session_type === 'TP'
+                              ? `🧪 ${t('academic.type_tp', 'Lab (TP)')}`
+                              : `🎯 ${t('academic.type_exam', 'Exam')}`}
                           </span>
 
                           <span

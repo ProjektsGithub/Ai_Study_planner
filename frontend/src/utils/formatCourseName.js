@@ -141,13 +141,58 @@ export const ACADEMIC_TYPES = {
   },
 };
 
+const LOCALIZED_ACADEMIC = {
+  de: {
+    CM:   { badgeText: 'KURS • VL',  shortLabel: 'Vorlesung', fullLabel: 'Vorlesung (VL)' },
+    TD:   { badgeText: 'KURS • ÜB',  shortLabel: 'Übung',     fullLabel: 'Übung (ÜB)' },
+    TP:   { badgeText: 'KURS • PR',  shortLabel: 'Praktikum', fullLabel: 'Praktikum (PR)' },
+    EXAM: { badgeText: 'PRÜFUNG',    shortLabel: 'Prüfung',   fullLabel: 'Prüfung / Klausur' },
+    categoryBadge: '🎓 KURS',
+    fallbackCourse: 'Hochschulkurs',
+  },
+  en: {
+    CM:   { badgeText: 'COURSE • CM', shortLabel: 'Lecture',  fullLabel: 'Lecture (CM)' },
+    TD:   { badgeText: 'COURSE • TD', shortLabel: 'Tutorial', fullLabel: 'Tutorial (TD)' },
+    TP:   { badgeText: 'COURSE • TP', shortLabel: 'Lab',      fullLabel: 'Lab (TP)' },
+    EXAM: { badgeText: 'EXAM',        shortLabel: 'Exam',     fullLabel: 'Exam / Assessment' },
+    categoryBadge: '🎓 COURSE',
+    fallbackCourse: 'University Course',
+  },
+};
+
+const LOCALIZED_STUDY = {
+  de: {
+    categoryBadge: '📚 LERNEN',
+    defaultLabel: 'Lernen',
+    lecture_review:    { label: 'Vorlesung nachbereiten', short: 'Wiederholung' },
+    exercise_practice: { label: 'Übungen',                short: 'Übungen' },
+    exam_preparation:  { label: 'Prüfungsvorbereitung',   short: 'Prüfungsvorb.' },
+    project_work:      { label: 'Projektarbeit',          short: 'Projekt' },
+    reading:           { label: 'Lektüre',                short: 'Lektüre' },
+    practice:          { label: 'Praxis',                 short: 'Praxis' },
+  },
+  en: {
+    categoryBadge: '📚 STUDY',
+    defaultLabel: 'Study',
+    lecture_review:    { label: 'Lecture Review', short: 'Review' },
+    exercise_practice: { label: 'Exercises',      short: 'Exercises' },
+    exam_preparation:  { label: 'Exam Prep',      short: 'Exam Prep' },
+    project_work:      { label: 'Project Work',   short: 'Project' },
+    reading:           { label: 'Reading',        short: 'Reading' },
+    practice:          { label: 'Practice',       short: 'Practice' },
+  },
+};
+
 /**
  * Resolves session details (whether it is an academic course or independent study).
  * @param {object} session
+ * @param {string} [lang='fr']
  * @returns {object} enriched metadata
  */
-export function getSessionCategoryInfo(session) {
-  if (!session) return { isCourse: false, icon: '📖', label: 'Étude' };
+export function getSessionCategoryInfo(session, lang = 'fr') {
+  const locStudy = LOCALIZED_STUDY[lang];
+  const locAcad = LOCALIZED_ACADEMIC[lang];
+  if (!session) return { isCourse: false, icon: '📖', label: locStudy?.defaultLabel || 'Étude' };
 
   const rawType = (session.session_type || '').toUpperCase().trim();
   const isAcademic =
@@ -156,7 +201,7 @@ export function getSessionCategoryInfo(session) {
     ['CM', 'TD', 'TP', 'EXAM'].includes(rawType);
 
   if (isAcademic) {
-    const config = ACADEMIC_TYPES[rawType] || {
+    const baseConfig = ACADEMIC_TYPES[rawType] || {
       code: rawType || 'COURS',
       icon: '🏛️',
       isCourse: true,
@@ -171,6 +216,8 @@ export function getSessionCategoryInfo(session) {
         tagColor: 'blue',
       },
     };
+    const locOverride = locAcad?.[rawType];
+    const config = locOverride ? { ...baseConfig, ...locOverride } : baseConfig;
 
     const hasGroup = session.group_name && !['Promotion (Fixe)', 'All'].includes(session.group_name);
     const badgeText = hasGroup ? `${config.code} • ${session.group_name}` : config.badgeText;
@@ -178,7 +225,7 @@ export function getSessionCategoryInfo(session) {
 
     return {
       isCourse: true,
-      categoryBadge: '🎓 COURS',
+      categoryBadge: locAcad?.categoryBadge || '🎓 COURS',
       sessionCode: config.code,
       badgeText,
       shortLabel: config.shortLabel,
@@ -205,14 +252,15 @@ export function getSessionCategoryInfo(session) {
 
   const key = session.task_type || 'lecture_review';
   const cfg = studyThemes[key] || studyThemes.lecture_review;
+  const locTask = locStudy?.[key];
 
   return {
     isCourse: false,
-    categoryBadge: '📚 RÉVISION',
+    categoryBadge: locStudy?.categoryBadge || '📚 RÉVISION',
     sessionCode: key,
-    badgeText: cfg.label,
-    shortLabel: cfg.short,
-    fullLabel: cfg.label,
+    badgeText: locTask?.label || cfg.label,
+    shortLabel: locTask?.short || cfg.short,
+    fullLabel: locTask?.label || cfg.label,
     icon: cfg.icon,
     solid: cfg.solid,
     dark: cfg.dark,

@@ -1,6 +1,13 @@
-import { Link } from 'react-router-dom';
+import { useLanguage } from '../../context/LanguageContext';
 
 const Footer = () => {
+  const { t } = useLanguage();
+  const links = [
+    { key: 'footer.about', fallback: 'About' },
+    { key: 'footer.docs', fallback: 'Documentation' },
+    { key: 'footer.support', fallback: 'Support' },
+  ];
+
   return (
     <footer className="mt-auto border-t border-slate-100 bg-white dark:border-white/[0.06] dark:bg-white/[0.02]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -17,13 +24,13 @@ const Footer = () => {
 
           {/* Links */}
           <div className="flex items-center gap-6">
-            {['À propos', 'Documentation', 'Support'].map((item) => (
+            {links.map((item) => (
               <a
-                key={item}
+                key={item.key}
                 href="#"
                 className="text-xs text-slate-450 hover:text-slate-700 transition-colors duration-200 dark:text-white/30 dark:hover:text-white/70"
               >
-                {item}
+                {t(item.key, item.fallback)}
               </a>
             ))}
           </div>
@@ -31,7 +38,7 @@ const Footer = () => {
           {/* Status */}
           <div className="flex items-center gap-2 text-xs text-slate-450 dark:text-white/30">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Tous les services opérationnels
+            {t('footer.status', 'All services operational')}
           </div>
         </div>
       </div>

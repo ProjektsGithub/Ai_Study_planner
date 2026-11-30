@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
+import { useLanguage } from '../../context/LanguageContext';
 import ConfettiAnimation from './ConfettiAnimation';
 
 const CelebrationAnimation = ({ trigger, message, duration = 4000, onClose }) => {
+  const { t } = useLanguage();
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
@@ -41,14 +43,14 @@ const CelebrationAnimation = ({ trigger, message, duration = 4000, onClose }) =>
 
         {/* Text */}
         <h2 className="text-2xl font-black text-white mb-3 tracking-wide">
-          {trigger === 'subject_validated' && 'Matière Validée !'}
-          {trigger === 'milestone_reached' && 'Palier ECTS Rejoint !'}
-          {trigger === 'streak_achieved' && 'Série d\'Études !'}
-          {trigger === 'badge_earned' && 'Badge Déverrouillé !'}
-          {!triggerIcons[trigger] && 'Félicitations !'}
+          {trigger === 'subject_validated' && t('gamification.subject_validated', 'Subject Validated!')}
+          {trigger === 'milestone_reached' && t('gamification.milestone_reached', 'ECTS Milestone Reached!')}
+          {trigger === 'streak_achieved' && t('gamification.streak_achieved', 'Study Streak!')}
+          {trigger === 'badge_earned' && t('gamification.badge_earned', 'Badge Unlocked!')}
+          {!triggerIcons[trigger] && t('gamification.congrats', 'Congratulations!')}
         </h2>
         <p className="text-white/80 text-sm leading-relaxed mb-6 font-medium">
-          {message || 'Excellent travail ! Continuez ainsi vers votre diplôme.'}
+          {message || t('gamification.default_msg', 'Great job! Keep going toward your degree.')}
         </p>
 
         {/* Action Button */}
@@ -59,7 +61,7 @@ const CelebrationAnimation = ({ trigger, message, duration = 4000, onClose }) =>
           }}
           className="w-full py-3 bg-gradient-to-r from-violet-600 to-indigo-500 hover:from-violet-500 hover:to-indigo-400 text-white font-bold rounded-xl shadow-glow-sm hover:shadow-glow-violet hover:-translate-y-0.5 transition-all text-sm"
         >
-          Super !
+          {t('gamification.awesome', 'Awesome!')}
         </button>
       </div>
     </div>
