@@ -118,12 +118,22 @@ const Reports = () => {
         pdf: 'pdf',
       };
 
+      const universitiesList = uniListData?.items || (Array.isArray(uniListData) ? uniListData : []);
+      const selectedUni = selectedUniversityId
+        ? universitiesList.find((u) => u.id === selectedUniversityId)
+        : null;
+      const scopeLabel = selectedUni ? selectedUni.name : 'All Universities';
+      const formatLabel = format === 'pdf' ? 'Curriculum Summary PDF' : 'Curriculum Excel (.xlsx)';
+      const uniSlug = selectedUni
+        ? selectedUni.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+        : 'all_universities';
+
       const blob = new Blob([response.data], { type: mimeTypes[format] });
       const dlUrl = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = dlUrl;
       const timestamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_');
-      a.download = `curriculum_export_${timestamp}.${fileExtensions[format]}`;
+      a.download = `curriculum_${uniSlug}_${timestamp}.${fileExtensions[format]}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -133,9 +143,15 @@ const Reports = () => {
       const endTime = performance.now();
       const durationMs = Math.round(endTime - startTime);
       setExportDuration(durationMs);
-      message.success(`Curriculum exported as ${format.toUpperCase()} successfully in ${durationMs} ms.`);
+      message.success(`${formatLabel} (${scopeLabel}) downloaded successfully in ${durationMs} ms.`);
     } catch (err) {
-      message.error(`Failed to export curriculum as ${format.toUpperCase()}.`);
+      const universitiesList = uniListData?.items || (Array.isArray(uniListData) ? uniListData : []);
+      const selectedUni = selectedUniversityId
+        ? universitiesList.find((u) => u.id === selectedUniversityId)
+        : null;
+      const scopeLabel = selectedUni ? selectedUni.name : 'All Universities';
+      const formatLabel = format === 'pdf' ? 'Curriculum Summary PDF' : 'Curriculum Excel (.xlsx)';
+      message.error(`Failed to export ${formatLabel} (${scopeLabel}).`);
       setProgressModalOpen(false);
     } finally {
       setIsExporting(false);

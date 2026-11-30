@@ -361,12 +361,20 @@ const AIPlanPage = () => {
             {t('calendar.add_session', 'Add Session')}
           </Button>
 
-          {/* Bouton Export PDF */}
+          {/* Export PDF Button */}
           {currentPlan && (
             <Button
               id="export-pdf-btn"
               variant="secondary"
-              onClick={() => exportPdf(currentPlan.plan_id, `plan_etude_semaine.pdf`)}
+              onClick={() => {
+                const weekLabel = currentPlan.week_start
+                  ? t('export.study_plan_week', { week: currentPlan.week_start })
+                  : t('export.study_plan_default', 'Study Plan');
+                const pdfName = currentPlan.week_start
+                  ? `study_plan_${currentPlan.week_start}.pdf`
+                  : `study_plan_${currentPlan.plan_id}.pdf`;
+                exportPdf(currentPlan.plan_id, pdfName, weekLabel);
+              }}
               disabled={exporting || isLoading}
               loading={exporting}
             >
@@ -389,9 +397,10 @@ const AIPlanPage = () => {
             </Button>
           )}
 
-          {/* Menu Export Calendrier */}
+          {/* Calendar Export Menu */}
           <CalendarExportMenu
             planId={currentPlan?.plan_id}
+            weekStart={currentPlan?.week_start}
             sessions={sessions}
             disabled={isLoading || !currentPlan}
           />

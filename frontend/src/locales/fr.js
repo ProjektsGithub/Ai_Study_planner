@@ -493,6 +493,14 @@ export default {
   'stepper.availabilities': 'Disponibilités & Horaires',
   'stepper.ai_plan': 'KI-Emploi du temps',
 
+  // Export notifications
+  'export.notify_pdf_success': 'PDF « {label} » téléchargé avec succès.',
+  'export.notify_pdf_error': 'Échec du téléchargement du PDF « {label} ».',
+  'export.notify_ics_success': 'Calendrier iCal (.ics) « {label} » téléchargé avec succès.',
+  'export.notify_ics_error': 'Échec du téléchargement du calendrier (.ics) « {label} ».',
+  'export.study_plan_week': 'Plan d\'étude (semaine du {week})',
+  'export.study_plan_default': 'Plan d\'étude',
+
   // Exams page
   'exams.title': 'Planning des Examens',
   'exams.subtitle': 'Consultez et gérez vos dates et modalités d\'évaluations.',

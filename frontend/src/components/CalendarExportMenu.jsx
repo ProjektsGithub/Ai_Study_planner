@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { App } from 'antd';
 import apiClient from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 
 /**
- * @param {{ planId: number|string, sessions: Array, disabled?: boolean }} props
+ * @param {{ planId: number|string, weekStart?: string, sessions: Array, disabled?: boolean }} props
  */
-const CalendarExportMenu = ({ planId, sessions = [], disabled = false }) => {
+const CalendarExportMenu = ({ planId, weekStart, sessions = [], disabled = false }) => {
   const { t } = useLanguage();
+  const { message } = App.useApp();
   const [open, setOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState(null);
@@ -28,27 +30,33 @@ const CalendarExportMenu = ({ planId, sessions = [], disabled = false }) => {
     if (!planId) return;
     setDownloading(true);
     setError(null);
+    const label = weekStart
+      ? t('export.study_plan_week', { week: weekStart })
+      : t('export.study_plan_default', 'Study Plan');
     try {
       const response = await apiClient.get(
         `/api/v1/calendar/plans/${planId}/ics`,
         { responseType: 'blob' }
       );
-      const blob = new Blob([response.data], { type: 'text/calendar' });
+      const blob = new Blob([response.data], { type: 'text/calendar;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `plan_etude_${planId}.ics`;
+      link.download = weekStart ? `study_plan_${weekStart}.ics` : `study_plan_${planId}.ics`;
       document.body.appendChild(link);
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
       setOpen(false);
+      message.success(t('export.notify_ics_success', { label }));
     } catch (err) {
-      setError('Erreur lors de la génération du fichier .ics');
+      const errMsg = t('export.notify_ics_error', { label });
+      setError(errMsg);
+      message.error(errMsg);
     } finally {
       setDownloading(false);
     }
-  }, [planId]);
+  }, [planId, weekStart, t, message]);
 
   // Google Calendar deep-link (first session only as demo)
   const handleOpenGoogleCalendar = useCallback(() => {

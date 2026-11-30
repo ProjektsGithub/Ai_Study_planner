@@ -493,6 +493,14 @@ export default {
   'stepper.availabilities': 'Availabilities & Timetable',
   'stepper.ai_plan': 'AI Schedule',
 
+  // Export notifications
+  'export.notify_pdf_success': 'PDF "{label}" downloaded successfully.',
+  'export.notify_pdf_error': 'Failed to download PDF "{label}".',
+  'export.notify_ics_success': 'iCal calendar (.ics) "{label}" downloaded successfully.',
+  'export.notify_ics_error': 'Failed to download iCal calendar (.ics) "{label}".',
+  'export.study_plan_week': 'Study Plan (week of {week})',
+  'export.study_plan_default': 'Study Plan',
+
   // Exams page
   'exams.title': 'Exam Schedule',
   'exams.subtitle': 'View and manage your academic evaluation calendar.',

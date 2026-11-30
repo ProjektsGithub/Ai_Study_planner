@@ -494,6 +494,14 @@ export default {
   'stepper.availabilities': 'Verfügbarkeit & Stundenplan',
   'stepper.ai_plan': 'KI-Stundenplan',
 
+  // Export notifications
+  'export.notify_pdf_success': 'PDF „{label}“ erfolgreich heruntergeladen.',
+  'export.notify_pdf_error': 'Fehler beim Herunterladen der PDF „{label}“.',
+  'export.notify_ics_success': 'iCal-Kalender (.ics) „{label}“ erfolgreich heruntergeladen.',
+  'export.notify_ics_error': 'Fehler beim Herunterladen des iCal-Kalenders (.ics) „{label}“.',
+  'export.study_plan_week': 'Lernplan (Woche ab {week})',
+  'export.study_plan_default': 'Lernplan',
+
   // Exams page
   'exams.title': 'Prüfungsplan',
   'exams.subtitle': 'Prüfungstermine und Modalitäten verwalten.',
