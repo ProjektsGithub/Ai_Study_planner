@@ -554,6 +554,23 @@ export default {
   'error.dev_details': 'Error Details (Development Mode):',
   'error.generic_hint': 'Please check your inputs, your connection, or contact an administrator.',
 
+  // Dashboard enriched widgets
+  'dashboard.weekly_progress': 'Weekly progress',
+  'dashboard.upcoming_sessions': 'Scheduled sessions this week',
+  'dashboard.more_sessions': '+{count} more session(s) in the full schedule',
+  'dashboard.view_full_schedule': 'Open full schedule',
+  'dashboard.session_done': 'Done',
+  'dashboard.session_planned': 'Planned',
+  'dashboard.hours_by_subject_title': 'Study hours by subject this week',
+  'dashboard.hours_by_subject_empty': 'Generate an AI study plan to see your weekly hours per subject.',
+  'dashboard.active_semester_title': 'Active Program & Semester',
+  'dashboard.current_semester_label': 'Current semester',
+  'dashboard.retake_label': 'Active retakes',
+  'dashboard.no_retake': 'None',
+  'dashboard.ects_summary_label': 'Validated ECTS credits',
+  'dashboard.view_progression': 'View progression',
+  'dashboard.edit_profile': 'Edit profile',
+
   // Exams page
   'exams.title': 'Exam Schedule',
   'exams.subtitle': 'View and manage your academic evaluation calendar.',

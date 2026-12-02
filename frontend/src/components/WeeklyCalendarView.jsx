@@ -5,13 +5,13 @@ import { simplifyCourseName, getSessionCategoryInfo } from '../utils/formatCours
 
 // ── Task type config (icons & colors) ────────────────────────────────────────
 const TASK_THEMES = {
-  university_class: { icon: '🏛️', solid: '#2563eb', dark: '#1d4ed8' },
-  lecture_review:    { icon: '📖', solid: '#4f46e5', dark: '#3730a3' },
-  exercise_practice: { icon: '✏️', solid: '#ea580c', dark: '#c2410c' },
-  exam_preparation:  { icon: '📝', solid: '#e11d48', dark: '#be123c' },
-  project_work:      { icon: '🔧', solid: '#0d9488', dark: '#0f766e' },
-  reading:           { icon: '📚', solid: '#0284c7', dark: '#0369a1' },
-  practice:          { icon: '🎯', solid: '#db2777', dark: '#be185d' },
+  university_class:  { icon: '🏛️', solid: '#d97706', dark: '#b45309' },
+  lecture_review:    { icon: '📖', solid: '#16a34a', dark: '#15803d' },
+  exercise_practice: { icon: '✏️', solid: '#16a34a', dark: '#15803d' },
+  exam_preparation:  { icon: '📝', solid: '#16a34a', dark: '#15803d' },
+  project_work:      { icon: '🔧', solid: '#16a34a', dark: '#15803d' },
+  reading:           { icon: '📚', solid: '#16a34a', dark: '#15803d' },
+  practice:          { icon: '🎯', solid: '#16a34a', dark: '#15803d' },
 };
 
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -102,41 +102,31 @@ const WeeklyCalendarView = ({
           </span>
           {/* Academic & Study Legend */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {/* Cours Scolaires Group */}
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '2px 8px', borderRadius: 6, background: '#eff6ff', border: '1px solid #bfdbfe' }}>
-              <span style={{ fontSize: 10, fontWeight: 800, color: '#1e40af', textTransform: 'uppercase' }}>
+            {/* Academic Courses Group */}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '2px 8px', borderRadius: 6, background: '#fffbeb', border: '1px solid #fde68a' }}>
+              <span style={{ fontSize: 10, fontWeight: 800, color: '#92400e', textTransform: 'uppercase' }}>
                 🎓 {t('academic.legend_academic', 'Cours Scolaires')}:
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#1e3a8a', fontWeight: 600 }} title={t('academic.type_cm', 'Lecture (CM)')}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: '#2563eb', display: 'inline-block' }} />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#b45309', fontWeight: 700 }} title={t('academic.type_cm', 'Lecture (CM)')}>
+                <span style={{ width: 8, height: 8, borderRadius: 2, background: '#d97706', display: 'inline-block' }} />
                 CM
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#6d28d9', fontWeight: 600 }} title={t('academic.type_td', 'Tutorial (TD)')}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: '#7c3aed', display: 'inline-block' }} />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#7e22ce', fontWeight: 700 }} title={t('academic.type_td', 'Tutorial (TD)')}>
+                <span style={{ width: 8, height: 8, borderRadius: 2, background: '#9333ea', display: 'inline-block' }} />
                 TD
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#047857', fontWeight: 600 }} title={t('academic.type_tp', 'Lab (TP)')}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: '#059669', display: 'inline-block' }} />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#0369a1', fontWeight: 700 }} title={t('academic.type_tp', 'Lab (TP)')}>
+                <span style={{ width: 8, height: 8, borderRadius: 2, background: '#0284c7', display: 'inline-block' }} />
                 TP
               </span>
             </div>
 
-            {/* Study Sessions Group */}
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '2px 8px', borderRadius: 6, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-              <span style={{ fontSize: 10, fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>
-                📚 {t('academic.legend_personal', 'Travail Personnel')}:
+            {/* Study Sessions Group (Green) */}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '2px 8px', borderRadius: 6, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 800, color: '#15803d', textTransform: 'uppercase' }}>
+                <span style={{ width: 8, height: 8, borderRadius: 2, background: '#16a34a', display: 'inline-block' }} />
+                📚 {t('academic.legend_personal', 'Travail Personnel')}
               </span>
-              {[
-                { key: 'lecture_review', label: t('task.lecture_review', 'Révision'), color: '#4f46e5' },
-                { key: 'exercise_practice', label: t('task.exercise_practice', 'Exercices'), color: '#ea580c' },
-                { key: 'exam_preparation', label: t('task.exam_preparation', 'Prépa Exam'), color: '#e11d48' },
-                { key: 'project_work', label: t('task.project_work', 'Projet'), color: '#0d9488' },
-              ].map(item => (
-                <span key={item.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, color: '#334155', fontWeight: 600 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 2, background: item.color, display: 'inline-block' }} />
-                  {item.label}
-                </span>
-              ))}
             </div>
           </div>
         </div>

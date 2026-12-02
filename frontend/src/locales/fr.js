@@ -554,6 +554,23 @@ export default {
   'error.dev_details': 'Détails de l\'erreur (Mode Développement) :',
   'error.generic_hint': 'Veuillez vérifier les paramètres saisis, votre connexion ou contacter un administrateur.',
 
+  // Dashboard enriched widgets
+  'dashboard.weekly_progress': 'Progression de la semaine',
+  'dashboard.upcoming_sessions': 'Séances planifiées cette semaine',
+  'dashboard.more_sessions': '+{count} autre(s) séance(s) dans le planning complet',
+  'dashboard.view_full_schedule': 'Ouvrir le planning complet',
+  'dashboard.session_done': 'Terminée',
+  'dashboard.session_planned': 'Planifiée',
+  'dashboard.hours_by_subject_title': 'Heures par matière cette semaine',
+  'dashboard.hours_by_subject_empty': 'Générez un planning IA pour voir la répartition de vos heures par matière.',
+  'dashboard.active_semester_title': 'Parcours & Semestre actif',
+  'dashboard.current_semester_label': 'Semestre actuel',
+  'dashboard.retake_label': 'Rattrapages actifs',
+  'dashboard.no_retake': 'Aucun',
+  'dashboard.ects_summary_label': 'Crédits ECTS validés',
+  'dashboard.view_progression': 'Voir la progression',
+  'dashboard.edit_profile': 'Modifier le profil',
+
   // Exams page
   'exams.title': 'Planning des Examens',
   'exams.subtitle': 'Consultez et gérez vos dates et modalités d\'évaluations.',

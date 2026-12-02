@@ -87,11 +87,11 @@ export const ACADEMIC_TYPES = {
     shortLabel: 'Cours (CM)',
     fullLabel: 'Cours Magistral (CM)',
     theme: {
-      solid: '#2563eb', // Royal Blue
-      dark: '#1d4ed8',
-      lightBg: 'rgba(37, 99, 235, 0.12)',
+      solid: '#d97706', // Warm Amber / Gold — Lectures / Vorlesung (CM)
+      dark: '#b45309',
+      lightBg: 'rgba(217, 119, 6, 0.12)',
       textColor: '#ffffff',
-      tagColor: 'blue',
+      tagColor: 'gold',
     },
   },
   TD: {
@@ -102,9 +102,9 @@ export const ACADEMIC_TYPES = {
     shortLabel: 'TD (Dirigé)',
     fullLabel: 'Travaux Dirigés (TD)',
     theme: {
-      solid: '#7c3aed', // Vibrant Violet
-      dark: '#6d28d9',
-      lightBg: 'rgba(124, 58, 237, 0.12)',
+      solid: '#9333ea', // Rich Purple — Exercises / Übung (TD)
+      dark: '#7e22ce',
+      lightBg: 'rgba(147, 51, 234, 0.12)',
       textColor: '#ffffff',
       tagColor: 'purple',
     },
@@ -117,11 +117,11 @@ export const ACADEMIC_TYPES = {
     shortLabel: 'TP (Pratique)',
     fullLabel: 'Travaux Pratiques (TP)',
     theme: {
-      solid: '#059669', // Emerald
-      dark: '#047857',
-      lightBg: 'rgba(5, 150, 105, 0.12)',
+      solid: '#0284c7', // Sky Blue — Practicals / Praktikum (TP)
+      dark: '#0369a1',
+      lightBg: 'rgba(2, 132, 199, 0.12)',
       textColor: '#ffffff',
-      tagColor: 'green',
+      tagColor: 'blue',
     },
   },
   EXAM: {
@@ -132,7 +132,7 @@ export const ACADEMIC_TYPES = {
     shortLabel: 'Examen',
     fullLabel: 'Examen / Évaluation',
     theme: {
-      solid: '#dc2626', // Red
+      solid: '#dc2626', // Red — Exams / Prüfung
       dark: '#b91c1c',
       lightBg: 'rgba(220, 38, 38, 0.12)',
       textColor: '#ffffff',
@@ -240,14 +240,14 @@ export function getSessionCategoryInfo(session, lang = 'fr') {
     };
   }
 
-  // Personal study sessions
+  // Personal study sessions (Green — consistent with PDF color coding)
   const studyThemes = {
-    lecture_review:    { icon: '📖', label: 'Révision Cours',  short: 'Révision', solid: '#4f46e5', dark: '#3730a3' },
-    exercise_practice: { icon: '✏️', label: 'Exercices',       short: 'Exercices', solid: '#ea580c', dark: '#c2410c' },
-    exam_preparation:  { icon: '📝', label: 'Prépa Examen',    short: 'Prépa Exam', solid: '#e11d48', dark: '#be123c' },
-    project_work:      { icon: '🔧', label: 'Projet',          short: 'Projet', solid: '#0d9488', dark: '#0f766e' },
-    reading:           { icon: '📚', label: 'Lecture',         short: 'Lecture', solid: '#0284c7', dark: '#0369a1' },
-    practice:          { icon: '🎯', label: 'Pratique',        short: 'Pratique', solid: '#db2777', dark: '#be185d' },
+    lecture_review:    { icon: '📖', label: 'Révision Cours',  short: 'Révision',   solid: '#16a34a', dark: '#15803d' },
+    exercise_practice: { icon: '✏️', label: 'Exercices',       short: 'Exercices',  solid: '#16a34a', dark: '#15803d' },
+    exam_preparation:  { icon: '📝', label: 'Prépa Examen',    short: 'Prépa Exam', solid: '#16a34a', dark: '#15803d' },
+    project_work:      { icon: '🔧', label: 'Projet',          short: 'Projet',     solid: '#16a34a', dark: '#15803d' },
+    reading:           { icon: '📚', label: 'Lecture',         short: 'Lecture',    solid: '#16a34a', dark: '#15803d' },
+    practice:          { icon: '🎯', label: 'Pratique',        short: 'Pratique',   solid: '#16a34a', dark: '#15803d' },
   };
 
   const key = session.task_type || 'lecture_review';

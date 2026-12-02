@@ -555,6 +555,23 @@ export default {
   'error.dev_details': 'Fehlerdetails (Entwicklungsmodus):',
   'error.generic_hint': 'Bitte überprüfen Sie Ihre Eingaben, Ihre Verbindung oder wenden Sie sich an einen Administrator.',
 
+  // Dashboard enriched widgets
+  'dashboard.weekly_progress': 'Wochenfortschritt',
+  'dashboard.upcoming_sessions': 'Geplante Lerneinheiten diese Woche',
+  'dashboard.more_sessions': '+{count} weitere Sitzung(en) im vollständigen Plan',
+  'dashboard.view_full_schedule': 'Vollständigen Plan öffnen',
+  'dashboard.session_done': 'Erledigt',
+  'dashboard.session_planned': 'Geplant',
+  'dashboard.hours_by_subject_title': 'Lernstunden pro Fach diese Woche',
+  'dashboard.hours_by_subject_empty': 'Erstellen Sie einen KI-Studienplan, um Ihre Stundenverteilung pro Fach zu sehen.',
+  'dashboard.active_semester_title': 'Aktiver Studiengang & Semester',
+  'dashboard.current_semester_label': 'Aktuelles Semester',
+  'dashboard.retake_label': 'Aktive Wiederholungen',
+  'dashboard.no_retake': 'Keine',
+  'dashboard.ects_summary_label': 'Erreichte ECTS-Punkte',
+  'dashboard.view_progression': 'Fortschritt ansehen',
+  'dashboard.edit_profile': 'Profil bearbeiten',
+
   // Exams page
   'exams.title': 'Prüfungsplan',
   'exams.subtitle': 'Prüfungstermine und Modalitäten verwalten.',

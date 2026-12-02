@@ -7,6 +7,9 @@ from datetime import datetime, timedelta, date as date_type, time as time_type
 from io import BytesIO
 from typing import Optional, List, Dict
 import asyncio
+import re
+
+from app.services.curriculum_topics import enrich_session_note
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -67,6 +70,62 @@ DANGER_BORDER    = colors.HexColor('#FECACA')  # Red-200
 ACADEMIC_BG      = colors.HexColor('#EFF6FF')  # Blue-50
 ACADEMIC_FG      = colors.HexColor('#1D4ED8')  # Blue-700
 ACADEMIC_BORDER  = colors.HexColor('#BFDBFE')  # Blue-200
+
+# Category color palette (4 maximally distinct colors for Lectures, Exercises, Practicals, Activities)
+CATEGORY_COLORS = {
+    'CM':       ('#B45309', '#FFFBEB'),  # Warm Amber / Gold — Lectures / Vorlesung (CM)
+    'TD':       ('#7E22CE', '#FAF5FF'),  # Rich Purple       — Exercises / Übung (TD)
+    'TP':       ('#0369A1', '#F0F9FF'),  # Sky Blue          — Practicals / Praktikum (TP)
+    'EXAM':     ('#B91C1C', '#FEF2F2'),  # Red               — Exams / Prüfung
+    'ACTIVITY': ('#15803D', '#F0FDF4'),  # Green             — Personal AI Study Activities
+}
+
+_FRENCH_NOTE_MARKERS = re.compile(
+    r"(Entraînement sur|Travaux pratiques|Révision approfondie|Exercices d'application|"
+    r"Lecture critique|Session d'approfondissement|chapitres en cours|synthèse théorique|"
+    r"annales d'examen|livrables du projet|problèmes méthodologiques|points complexes|"
+    r"dérivées partielles|optimisation sous contraintes|fiches de synthèse)",
+    re.IGNORECASE,
+)
+
+
+def _localize_course_title(title: str, lang: str) -> str:
+    """Replace French academic suffixes in course names when exporting in DE or EN."""
+    if not title or lang == 'fr':
+        return title or ''
+    replacements = {
+        'de': [
+            (r'\(\s*Travaux\s+Dirig[ée]s\s*\)', '(Übung)'),
+            (r'\(\s*Travaux\s+Pratiques\s*\)', '(Praktikum)'),
+            (r'\(\s*Cours\s+Magistral\s*\)', '(Vorlesung)'),
+            (r'\bTravaux\s+Dirig[ée]s\b', 'Übung'),
+            (r'\bTravaux\s+Pratiques\b', 'Praktikum'),
+            (r'\bCours\s+Magistral\b', 'Vorlesung'),
+        ],
+        'en': [
+            (r'\(\s*Travaux\s+Dirig[ée]s\s*\)', '(Tutorial)'),
+            (r'\(\s*Travaux\s+Pratiques\s*\)', '(Lab)'),
+            (r'\(\s*Cours\s+Magistral\s*\)', '(Lecture)'),
+            (r'\bTravaux\s+Dirig[ée]s\b', 'Tutorial'),
+            (r'\bTravaux\s+Pratiques\b', 'Lab'),
+            (r'\bCours\s+Magistral\b', 'Lecture'),
+        ],
+    }
+    result = title
+    for pattern, repl in replacements.get(lang, []):
+        result = re.sub(pattern, repl, result, flags=re.IGNORECASE)
+    return result
+
+
+def _localize_session_notes(notes_str: str, subj_name: str, task_type: str, idx: int, lang: str) -> str:
+    """Ensure session notes match the PDF export language (even for plans generated in French)."""
+    cleaned = (notes_str or '').strip()
+    if not cleaned:
+        return enrich_session_note(subj_name, task_type or 'lecture_review', current_note=None, session_index=idx, language=lang)
+    if lang != 'fr' and _FRENCH_NOTE_MARKERS.search(cleaned):
+        return enrich_session_note(subj_name, task_type or 'lecture_review', current_note=None, session_index=idx, language=lang)
+    return cleaned
+
 
 # Subject palette (10 distinct color pairs: foreground, background)
 SUBJECT_PALETTE = [
@@ -157,19 +216,25 @@ PDF_TRANSLATIONS = {
             'practice': 'Pratique',
             'university_class': 'Cours Univ',
         },
-        'legend': "Légende des Matières et Cours",
+        'legend': "Légende des Couleurs (Cours, Exercices, Pratiques & Activités)",
         'academic_class_legend': "Cours Universitaires Fixes (CM, TD, TP)",
+        'category_legend': {
+            'CM': 'Cours Magistral (CM)',
+            'TD': 'Exercices / TD',
+            'TP': 'Travaux Pratiques (TP)',
+            'ACTIVITY': 'Activités de Révision (IA)',
+        },
         'fallback_study': "Étude IA",
         'fallback_subject': "Révision",
         'fallback_user': "Étudiant",
         # Page 2 Translations
         'roadmap_title': "FEUILLE DE ROUTE PÉDAGOGIQUE & PROGRAMME DÉTAILLÉ",
-        'ai_strategy_title': "💡 Stratégie d'Apprentissage & Conseils Pédagogiques IA",
+        'ai_strategy_title': "Stratégie d'Apprentissage & Conseils Pédagogiques IA",
         'ai_strategy_fallback': "Planning optimisé par l'IA pour équilibrer la charge hebdomadaire, consolider les notions clés et préparer efficacement vos examens.",
         'subject_goals_title': "Objectifs par Matière & Échéances d'Examens",
         'session_details_title': "Programme Détaillé des Sessions & Consignes de Révision (Notes IA)",
         'study_tips_title': "Méthode de Travail & Bonnes Pratiques",
-        'study_tips_content': "<b>💡 Conseils pour maximiser l'efficacité :</b> Privilégiez le rappel actif (testez-vous sans relire passivement le cours) • Utilisez la technique Pomodoro (blocs de 25-50 min avec pauses actives) • Dormez suffisamment pour consolider la mémorisation à long terme.",
+        'study_tips_content': "<b>Conseils pour maximiser l'efficacité :</b> Privilégiez le rappel actif (testez-vous sans relire passivement le cours) • Utilisez la technique Pomodoro (blocs de 25-50 min avec pauses actives) • Dormez suffisamment pour consolider la mémorisation à long terme.",
         'col_subject': "Matière",
         'col_hours': "Volume Prévu / Cible",
         'col_difficulty': "Difficulté & Priorité",
@@ -262,19 +327,25 @@ PDF_TRANSLATIONS = {
             'practice': 'Practice',
             'university_class': 'Univ Class',
         },
-        'legend': "Subjects & Courses Legend",
+        'legend': "Color Legend (Lectures, Exercises, Practicals & Activities)",
         'academic_class_legend': "Fixed University Classes (CM, TD, TP)",
+        'category_legend': {
+            'CM': 'Lectures (CM)',
+            'TD': 'Exercises / Tutorials (TD)',
+            'TP': 'Practical Labs (TP)',
+            'ACTIVITY': 'AI Study Activities',
+        },
         'fallback_study': "AI Study",
         'fallback_subject': "Study",
         'fallback_user': "Student",
         # Page 2 Translations
         'roadmap_title': "PEDAGOGICAL ROADMAP & DETAILED ACTION PLAN",
-        'ai_strategy_title': "💡 AI Learning Strategy & Pedagogical Guidance",
+        'ai_strategy_title': "AI Learning Strategy & Pedagogical Guidance",
         'ai_strategy_fallback': "AI-optimized schedule designed to balance weekly workload, reinforce essential concepts, and prepare thoroughly for upcoming exams.",
         'subject_goals_title': "Subject Objectives & Exam Milestones",
         'session_details_title': "Detailed Session Program & Study Directives (AI Notes)",
         'study_tips_title': "Study Methodology & Best Practices",
-        'study_tips_content': "<b>💡 Productivity tips:</b> Emphasize Active Recall (self-test without passively reading notes) • Use the Pomodoro technique (25-50 min focus blocks with active breaks) • Prioritize quality sleep to facilitate long-term memory consolidation.",
+        'study_tips_content': "<b>Productivity tips:</b> Emphasize Active Recall (self-test without passively reading notes) • Use the Pomodoro technique (25-50 min focus blocks with active breaks) • Prioritize quality sleep to facilitate long-term memory consolidation.",
         'col_subject': "Subject",
         'col_hours': "Planned / Target Hours",
         'col_difficulty': "Difficulty & Priority",
@@ -367,19 +438,25 @@ PDF_TRANSLATIONS = {
             'practice': 'Praxis',
             'university_class': 'Vorlesung',
         },
-        'legend': "Legende der Fächer und Vorlesungen",
+        'legend': "Farblegende (Vorlesungen, Übungen, Praktika & Aktivitäten)",
         'academic_class_legend': "Feste Vorlesungen (CM, TD, TP)",
+        'category_legend': {
+            'CM': 'Vorlesung (CM)',
+            'TD': 'Übung (TD)',
+            'TP': 'Praktikum (TP)',
+            'ACTIVITY': 'KI-Lernaktivitäten',
+        },
         'fallback_study': "KI-Lernen",
         'fallback_subject': "Lernen",
         'fallback_user': "Student",
         # Page 2 Translations
         'roadmap_title': "PÄDAGOGISCHER LEITFADEN & DETAILLIERTER ABLAUFPLAN",
-        'ai_strategy_title': "💡 KI-Lernstrategie & Pädagogische Empfehlungen",
+        'ai_strategy_title': "KI-Lernstrategie & Pädagogische Empfehlungen",
         'ai_strategy_fallback': "KI-optimierter Studienplan zur ausgewogenen Verteilung der Wochenbelastung, Festigung zentraler Themen und gezielten Prüfungsvorbereitung.",
         'subject_goals_title': "Fachziele & Prüfungstermine",
         'session_details_title': "Detailliertes Sitzungsprogramm & Lernanweisungen (KI-Notizen)",
         'study_tips_title': "Arbeitsmethodik & Best Practices",
-        'study_tips_content': "<b>💡 Empfehlungen für maximale Lerneffizienz:</b> Nutzen Sie aktives Erinnern (Selbsttests ohne Vorlage) • Setzen Sie die Pomodoro-Methode ein (25-50 Min. Fokus mit Bewegungspausen) • Ausreichend Schlaf ist essenziell für die Langzeitkonsolidierung.",
+        'study_tips_content': "<b>Empfehlungen für maximale Lerneffizienz:</b> Nutzen Sie aktives Erinnern (Selbsttests ohne Vorlage) • Setzen Sie die Pomodoro-Methode ein (25-50 Min. Fokus mit Bewegungspausen) • Ausreichend Schlaf ist essenziell für die Langzeitkonsolidierung.",
         'col_subject': "Fach",
         'col_hours': "Geplante / Soll-Stunden",
         'col_difficulty': "Schwierigkeit & Priorität",
@@ -875,7 +952,8 @@ class ExportService:
         # Group by day
         by_day = {d: [] for d in DAYS_OF_WEEK}
 
-        # AI Sessions
+        # AI Sessions (Green — Personal AI Study Activities)
+        act_fg, act_bg = CATEGORY_COLORS['ACTIVITY']
         for s in sessions:
             if s.day in by_day:
                 try:
@@ -884,8 +962,8 @@ class ExportService:
                 except Exception:
                     st_str, et_str = '00:00', '00:00'
 
-                subj_name = s.subject.name if getattr(s, 'subject', None) and getattr(s.subject, 'name', None) else self.t['fallback_subject']
-                fg_hex, bg_hex = subject_colors.get(subj_name, ('#4F46E5', '#EEF2FF'))
+                raw_subj = s.subject.name if getattr(s, 'subject', None) and getattr(s.subject, 'name', None) else self.t['fallback_subject']
+                subj_name = _localize_course_title(raw_subj, self.lang)
                 task_label = self.t['task_types'].get(s.task_type, s.task_type or self.t['fallback_study'])
 
                 by_day[s.day].append({
@@ -893,12 +971,12 @@ class ExportService:
                     'title': subj_name,
                     'time_str': f"{st_str} - {et_str}",
                     'sub_info': task_label,
-                    'fg_hex': fg_hex,
-                    'bg_hex': bg_hex,
+                    'fg_hex': act_fg,
+                    'bg_hex': act_bg,
                     'sort_key': st_str,
                 })
 
-        # Academic slots (University fixed schedules)
+        # Academic slots (University fixed schedules — distinct colors by session type)
         for cs in academic_slots:
             if cs.day_of_week in by_day:
                 try:
@@ -907,16 +985,19 @@ class ExportService:
                 except Exception:
                     st_str, et_str = '00:00', '00:00'
 
+                stype = (cs.session_type or 'CM').upper()
+                cat_fg, cat_bg = CATEGORY_COLORS.get(stype, CATEGORY_COLORS['CM'])
                 type_labels = self.t['academic_types']
-                type_label = type_labels.get(cs.session_type, cs.session_type or type_labels.get('CM', 'Cours'))
+                type_label = type_labels.get(stype, stype or type_labels.get('CM', 'Cours'))
                 room_str = f" ({cs.room_location})" if cs.room_location else ""
+                localized_title = _localize_course_title(cs.course_name, self.lang)
                 by_day[cs.day_of_week].append({
                     'is_academic': True,
-                    'title': cs.course_name,
+                    'title': localized_title,
                     'time_str': f"{st_str} - {et_str}",
-                    'sub_info': f"🏛️ {type_label}{room_str}",
-                    'fg_hex': '#1D4ED8',  # Blue-700
-                    'bg_hex': '#EFF6FF',  # Blue-50
+                    'sub_info': f"{type_label}{room_str}",
+                    'fg_hex': cat_fg,
+                    'bg_hex': cat_bg,
                     'sort_key': st_str,
                 })
 
@@ -1023,42 +1104,40 @@ class ExportService:
             Spacer(1, 2),
         ]
 
+        cat_labels = self.t.get('category_legend', {
+            'CM': 'Lectures (CM)',
+            'TD': 'Exercises (TD)',
+            'TP': 'Practicals (TP)',
+            'ACTIVITY': 'AI Study Activities',
+        })
         legend_items = []
-        if has_academic:
-            legend_items.append(Paragraph(
-                f'<font color="#1D4ED8">&#9632;</font>  <b>🏛️ {self.t["academic_class_legend"]}</b>',
-                ParagraphStyle('LegAcad', parent=self.styles['Normal'],
-                               fontSize=7.5, fontName='Helvetica-Bold', textColor=ACADEMIC_FG),
-            ))
-
-        for subj, (fg_hex, bg_hex) in subject_colors.items():
+        legend_bgs = []
+        for cat_key in ('CM', 'TD', 'TP', 'ACTIVITY'):
+            fg_hex, bg_hex = CATEGORY_COLORS[cat_key]
             swatch = Paragraph(
-                f'<font color="{fg_hex}">&#9632;</font>  <b>{subj}</b>',
-                ParagraphStyle('Leg', parent=self.styles['Normal'],
-                               fontSize=7.5, fontName='Helvetica', textColor=TEXT_DARK),
+                f'<font color="{fg_hex}">&#9632;</font>  <b>{cat_labels[cat_key]}</b>',
+                ParagraphStyle(f'Leg_{cat_key}', parent=self.styles['Normal'],
+                               fontSize=7.5, fontName='Helvetica-Bold',
+                               textColor=colors.HexColor(fg_hex), alignment=TA_CENTER),
             )
             legend_items.append(swatch)
-
-        if not legend_items:
-            return []
+            legend_bgs.append(bg_hex)
 
         cols = 4
-        rows = [legend_items[i:i+cols] for i in range(0, len(legend_items), cols)]
-        while len(rows[-1]) < cols:
-            rows[-1].append('')
-
         col_w = usable_w / cols
-        t = Table(rows, colWidths=[col_w] * cols)
-        t.setStyle(TableStyle([
-            ('TOPPADDING', (0, 0), (-1, -1), 2),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+        t = Table([legend_items], colWidths=[col_w] * cols)
+        ts = [
+            ('TOPPADDING', (0, 0), (-1, -1), 4),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
             ('LEFTPADDING', (0, 0), (-1, -1), 4),
             ('RIGHTPADDING', (0, 0), (-1, -1), 4),
-            ('BACKGROUND', (0, 0), (-1, -1), colors.white),
             ('BOX', (0, 0), (-1, -1), 0.5, BORDER_COLOR),
-            ('INNERGRID', (0, 0), (-1, -1), 0.3, BORDER_COLOR),
+            ('INNERGRID', (0, 0), (-1, -1), 0.4, BORDER_COLOR),
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ]))
+        ]
+        for idx, bg_hex in enumerate(legend_bgs):
+            ts.append(('BACKGROUND', (idx, 0), (idx, 0), colors.HexColor(bg_hex)))
+        t.setStyle(TableStyle(ts))
         elements.append(t)
         return elements
 
@@ -1273,7 +1352,8 @@ class ExportService:
             key=lambda s: (day_indices.get(s.day, 99), str(s.start_time))
         )
 
-        for s in sorted_sessions[:12]:  # Limit to 12 rows per page budget
+        act_fg, _ = CATEGORY_COLORS['ACTIVITY']
+        for idx, s in enumerate(sorted_sessions[:12]):  # Limit to 12 rows per page budget
             try:
                 st_str = s.start_time.strftime('%H:%M') if hasattr(s.start_time, 'strftime') else str(s.start_time)[:5]
                 et_str = s.end_time.strftime('%H:%M') if hasattr(s.end_time, 'strftime') else str(s.end_time)[:5]
@@ -1281,24 +1361,23 @@ class ExportService:
                 st_str, et_str = '00:00', '00:00'
 
             day_translated = self.t['days'].get(s.day, s.day)
-            subj_name = s.subject.name if getattr(s, 'subject', None) and getattr(s.subject, 'name', None) else self.t['fallback_subject']
-            fg_hex, _ = subject_colors.get(subj_name, ('#4F46E5', '#EEF2FF'))
+            raw_subj = s.subject.name if getattr(s, 'subject', None) and getattr(s.subject, 'name', None) else self.t['fallback_subject']
+            subj_name = _localize_course_title(raw_subj, self.lang)
             task_label = self.t['task_types'].get(s.task_type, s.task_type or self.t['fallback_study'])
 
-            # Physical checkbox [  ]
+            # Physical checkbox [ ]
             is_completed = getattr(s, 'completed', False)
-            check_mark = "☑" if is_completed else "[ &nbsp; ]"
+            check_mark = "[X]" if is_completed else "[ &nbsp; ]"
 
-            # Rich Notes from AI / curriculum topics
-            notes_str = getattr(s, 'notes', '') or ''
-            if not notes_str.strip():
-                notes_str = f"{task_label} des chapitres en cours et consolidation méthodologique."
+            # Rich Notes localized to the target PDF language
+            raw_notes = getattr(s, 'notes', '') or ''
+            notes_str = _localize_session_notes(raw_notes, subj_name, s.task_type, idx, self.lang)
 
             table_rows.append([
                 Paragraph(f"<b><font size=8>{check_mark}</font></b>", ParagraphStyle('D0', fontSize=8, alignment=TA_CENTER)),
                 Paragraph(f"<b>{day_translated}</b><br/><font size=6 color='#64748B'>{st_str} - {et_str}</font>", ParagraphStyle('D1', fontSize=7, leading=8)),
-                Paragraph(f"<b><font color='{fg_hex}'>{subj_name}</font></b>", ParagraphStyle('D2', fontSize=7)),
-                Paragraph(f"<b>{task_label}</b>", ParagraphStyle('D3', fontSize=7, textColor=PRIMARY_DARK)),
+                Paragraph(f"<b><font color='{act_fg}'>{subj_name}</font></b>", ParagraphStyle('D2', fontSize=7)),
+                Paragraph(f"<b><font color='{act_fg}'>{task_label}</font></b>", ParagraphStyle('D3', fontSize=7)),
                 Paragraph(f"<font color='#334155'>{notes_str}</font>", ParagraphStyle('D4', fontSize=6.5, leading=8)),
             ])
 
