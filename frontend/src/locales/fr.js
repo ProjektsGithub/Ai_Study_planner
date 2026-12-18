@@ -571,6 +571,17 @@ export default {
   'dashboard.view_progression': 'Voir la progression',
   'dashboard.edit_profile': 'Modifier le profil',
 
+  // Dynamic localized notifications & S5 elective rule
+  'notifications.plan_generated_title': 'Plan d\'étude généré',
+  'notifications.plan_generated_msg': 'Votre plan d\'étude pour la semaine du {date} a été généré avec succès. Total : {hours} heures.',
+  'notifications.plan_expired_title': 'Plan d\'étude expiré',
+  'notifications.session_reminder_title': 'Rappel de séance',
+  'subjects.s5_elective_title': 'Semestre 5 — Matières au choix (3 obligatoires)',
+  'subjects.s5_elective_desc': 'Vous devez sélectionner exactement {required} matières pour le Semestre 5 ({selected} / {required} sélectionnées).',
+  'subjects.s5_elective_done': 'Parfait ! Vous avez sélectionné vos {required} matières du Semestre 5.',
+  'subjects.s5_elective_too_many': 'Maximum {required} matières autorisées au Semestre 5 (désélectionnez-en une avant d\'en choisir une autre).',
+  'subjects.s5_elective_missing_catalog': 'Attention : ce parcours ne contient actuellement que {total} cours pour le Semestre 5 dans le catalogue.',
+
   // Exams page
   'exams.title': 'Planning des Examens',
   'exams.subtitle': 'Consultez et gérez vos dates et modalités d\'évaluations.',

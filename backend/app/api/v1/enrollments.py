@@ -206,6 +206,7 @@ async def get_my_semester_courses(
                 enrollment_status=enrollment.status if enrollment else None,
                 priority_override=enrollment.priority_override if enrollment else None,
                 personal_notes=enrollment.personal_notes if enrollment else None,
+                selected_cm_slot_id=enrollment.selected_cm_slot_id if enrollment else None,
                 selected_td_slot_id=enrollment.selected_td_slot_id if enrollment else None,
                 selected_tp_slot_id=enrollment.selected_tp_slot_id if enrollment else None,
                 schedule_slots=schedules_by_course.get(c.id, []),
@@ -285,6 +286,8 @@ async def upsert_enrollment(
         enrollment.status = data.status
         enrollment.priority_override = data.priority_override
         enrollment.personal_notes = data.personal_notes
+        if data.selected_cm_slot_id is not None:
+            enrollment.selected_cm_slot_id = data.selected_cm_slot_id
         if data.selected_td_slot_id is not None:
             enrollment.selected_td_slot_id = data.selected_td_slot_id
         if data.selected_tp_slot_id is not None:
@@ -298,6 +301,7 @@ async def upsert_enrollment(
             status=data.status,
             priority_override=data.priority_override,
             personal_notes=data.personal_notes,
+            selected_cm_slot_id=data.selected_cm_slot_id,
             selected_td_slot_id=data.selected_td_slot_id,
             selected_tp_slot_id=data.selected_tp_slot_id,
         )

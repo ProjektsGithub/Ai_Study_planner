@@ -571,6 +571,17 @@ export default {
   'dashboard.view_progression': 'View progression',
   'dashboard.edit_profile': 'Edit profile',
 
+  // Dynamic localized notifications & S5 elective rule
+  'notifications.plan_generated_title': 'Study Plan Generated',
+  'notifications.plan_generated_msg': 'Your study plan for the week of {date} was generated successfully. Total: {hours} hours.',
+  'notifications.plan_expired_title': 'Study Plan Expired',
+  'notifications.session_reminder_title': 'Session Reminder',
+  'subjects.s5_elective_title': 'Semester 5 — Elective Subjects (3 required)',
+  'subjects.s5_elective_desc': 'You must select exactly {required} subjects for Semester 5 ({selected} / {required} selected).',
+  'subjects.s5_elective_done': 'Great! You have selected all {required} required subjects for Semester 5.',
+  'subjects.s5_elective_too_many': 'Maximum {required} subjects allowed in Semester 5 (deselect one before choosing another).',
+  'subjects.s5_elective_missing_catalog': 'Note: this track currently only has {total} course(s) in the catalog for Semester 5.',
+
   // Exams page
   'exams.title': 'Exam Schedule',
   'exams.subtitle': 'View and manage your academic evaluation calendar.',

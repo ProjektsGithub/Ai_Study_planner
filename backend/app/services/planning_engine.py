@@ -232,10 +232,11 @@ class PlanningEngine:
                 cid = item.course_id
                 stype = item.session_type
 
-                if stype in ["TD", "TP"] and cid:
+                if stype in ["CM", "TD", "TP"] and cid:
                     enrollment = enrollment_by_course.get(cid)
                     selected_slot_id = (
-                        enrollment.selected_td_slot_id if stype == "TD"
+                        enrollment.selected_cm_slot_id if stype == "CM"
+                        else enrollment.selected_td_slot_id if stype == "TD"
                         else enrollment.selected_tp_slot_id
                     ) if enrollment else None
 

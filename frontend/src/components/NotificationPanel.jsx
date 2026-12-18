@@ -49,6 +49,38 @@ const NotificationPanel = ({ isOpen, onClose }) => {
     }
   };
 
+  const localizeNotificationMessage = (notification) => {
+    const raw = notification?.message || '';
+    // Match French/EN/DE stored plan_generated messages and translate dynamically to current UI language
+    const frPlanMatch = raw.match(/semaine du\s+([\d/.-]+)\s+a été généré.*Total:\s*([\d.,]+)\s*heures?/i);
+    if (frPlanMatch) {
+      return t('notifications.plan_generated_msg', { date: frPlanMatch[1], hours: frPlanMatch[2] });
+    }
+    const enPlanMatch = raw.match(/week of\s+([\d/.-]+)\s+has been generated.*Total:\s*([\d.,]+)\s*hours?/i);
+    if (enPlanMatch) {
+      return t('notifications.plan_generated_msg', { date: enPlanMatch[1], hours: enPlanMatch[2] });
+    }
+    const dePlanMatch = raw.match(/Woche vom\s+([\d/.-]+)\s+wurde erfolgreich.*Gesamt:\s*([\d.,]+)\s*Stunden?/i);
+    if (dePlanMatch) {
+      return t('notifications.plan_generated_msg', { date: dePlanMatch[1], hours: dePlanMatch[2] });
+    }
+    return raw;
+  };
+
+  const localizeNotificationTitle = (notification) => {
+    if (!notification?.title) return '';
+    if (notification.notification_type === 'plan_generated') {
+      return t('notifications.plan_generated_title');
+    }
+    if (notification.notification_type === 'plan_expired') {
+      return t('notifications.plan_expired_title');
+    }
+    if (notification.notification_type === 'session_reminder') {
+      return t('notifications.session_reminder_title');
+    }
+    return notification.title;
+  };
+
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     const now = new Date();
@@ -160,11 +192,13 @@ const NotificationPanel = ({ isOpen, onClose }) => {
                       {getNotificationIcon(notification.notification_type)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm ${!notification.read ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-700 dark:text-white/70'}`}>
-                        {notification.title}
-                      </p>
+                      {notification.title && (
+                        <p className={`text-sm ${!notification.read ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-700 dark:text-white/70'}`}>
+                          {localizeNotificationTitle(notification)}
+                        </p>
+                      )}
                       <p className="text-sm text-gray-600 dark:text-white/50 mt-1">
-                        {notification.message}
+                        {localizeNotificationMessage(notification)}
                       </p>
                       <p className="text-xs text-gray-500 dark:text-white/40 mt-1">
                         {formatDate(notification.created_at)}

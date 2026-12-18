@@ -23,6 +23,7 @@ class EnrollmentUpsert(BaseModel):
     )
     priority_override: Optional[int] = Field(None, ge=1, le=5, description="Override AI priority (1=low, 5=critical)")
     personal_notes: Optional[str] = Field(None, max_length=1000, description="Student personal notes")
+    selected_cm_slot_id: Optional[int] = Field(None, description="Selected CM (Vorlesung) slot ID when multiple slots exist")
     selected_td_slot_id: Optional[int] = Field(None, description="Selected TD (Übung) group slot ID")
     selected_tp_slot_id: Optional[int] = Field(None, description="Selected TP (Praktikum) group slot ID")
 
@@ -37,6 +38,7 @@ class EnrollmentResponse(BaseModel):
     status: str
     priority_override: Optional[int]
     personal_notes: Optional[str]
+    selected_cm_slot_id: Optional[int] = None
     selected_td_slot_id: Optional[int] = None
     selected_tp_slot_id: Optional[int] = None
     created_at: datetime
@@ -93,6 +95,7 @@ class CatalogCourseResponse(BaseModel):
     enrollment_status: Optional[str] = None
     priority_override: Optional[int] = None
     personal_notes: Optional[str] = None
+    selected_cm_slot_id: Optional[int] = None
     selected_td_slot_id: Optional[int] = None
     selected_tp_slot_id: Optional[int] = None
 

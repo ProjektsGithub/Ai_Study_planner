@@ -100,6 +100,7 @@ async def lifespan(app: FastAPI):
             """))
             conn.execute(text("""
                 ALTER TABLE student_course_enrollments 
+                ADD COLUMN IF NOT EXISTS selected_cm_slot_id INTEGER REFERENCES class_schedules(id) ON DELETE SET NULL,
                 ADD COLUMN IF NOT EXISTS selected_td_slot_id INTEGER REFERENCES class_schedules(id) ON DELETE SET NULL,
                 ADD COLUMN IF NOT EXISTS selected_tp_slot_id INTEGER REFERENCES class_schedules(id) ON DELETE SET NULL;
             """))

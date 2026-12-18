@@ -572,6 +572,17 @@ export default {
   'dashboard.view_progression': 'Fortschritt ansehen',
   'dashboard.edit_profile': 'Profil bearbeiten',
 
+  // Dynamic localized notifications & S5 elective rule
+  'notifications.plan_generated_title': 'Studienplan erstellt',
+  'notifications.plan_generated_msg': 'Ihr Studienplan für die Woche vom {date} wurde erfolgreich erstellt. Gesamt: {hours} Stunden.',
+  'notifications.plan_expired_title': 'Studienplan abgelaufen',
+  'notifications.session_reminder_title': 'Sitzungserinnerung',
+  'subjects.s5_elective_title': 'Semester 5 — Wahlpflichtmodule (genau 3 erforderlich)',
+  'subjects.s5_elective_desc': 'Sie müssen genau {required} Fächer für Semester 5 auswählen ({selected} / {required} gewählt).',
+  'subjects.s5_elective_done': 'Perfekt! Sie haben Ihre {required} Wahlpflichtfächer für Semester 5 ausgewählt.',
+  'subjects.s5_elective_too_many': 'Maximal {required} Fächer in Semester 5 erlaubt (bitte zuerst ein Fach abwählen).',
+  'subjects.s5_elective_missing_catalog': 'Hinweis: Für Semester 5 sind aktuell nur {total} Kurs(e) im Katalog hinterlegt.',
+
   // Exams page
   'exams.title': 'Prüfungsplan',
   'exams.subtitle': 'Prüfungstermine und Modalitäten verwalten.',

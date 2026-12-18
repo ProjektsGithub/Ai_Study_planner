@@ -186,12 +186,17 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId, findSlotCo
   const tpSlots = slots.filter((s) => s.session_type === 'TP');
 
   const isCourseActive = Boolean(course.enrollment_status && course.enrollment_status !== 'validated');
+  const activeCmSlot = cmSlots.find((s) => s.id === course.selected_cm_slot_id) || cmSlots[0] || null;
   const activeTdSlot = tdSlots.find((s) => s.id === course.selected_td_slot_id) || tdSlots[0] || null;
   const activeTpSlot = tpSlots.find((s) => s.id === course.selected_tp_slot_id) || tpSlots[0] || null;
 
+  const cmConflict = isCourseActive && cmSlots.length > 1 && activeCmSlot ? findSlotConflict?.(course.id, 'CM', activeCmSlot) : null;
   const tdConflict = isCourseActive && activeTdSlot ? findSlotConflict?.(course.id, 'TD', activeTdSlot) : null;
   const tpConflict = isCourseActive && activeTpSlot ? findSlotConflict?.(course.id, 'TP', activeTpSlot) : null;
 
+  const freeCmSlot = cmConflict
+    ? cmSlots.find((s) => s.id !== activeCmSlot?.id && !findSlotConflict?.(course.id, 'CM', s))
+    : null;
   const freeTdSlot = tdConflict
     ? tdSlots.find((s) => s.id !== activeTdSlot?.id && !findSlotConflict?.(course.id, 'TD', s))
     : null;
@@ -205,7 +210,7 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId, findSlotCo
       className={`
         flex items-start sm:items-center gap-4 px-5 py-3.5 rounded-xl transition-all duration-200
         border group flex-col sm:flex-row
-        ${tdConflict || tpConflict
+        ${cmConflict || tdConflict || tpConflict
           ? 'bg-red-50/40 border-red-200 dark:bg-red-500/[0.06] dark:border-red-500/30'
           : style
             ? `bg-slate-50/50 border-slate-100 hover:bg-slate-50 dark:bg-white/[0.03] dark:border-white/8 dark:hover:bg-white/[0.05]`
@@ -245,28 +250,59 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId, findSlotCo
         {/* Schedule Slots (German Model: CM fixed Vorlesung, TD Übung, TP Praktikum) */}
         {slots.length > 0 && (
           <div className="flex items-center gap-2 mt-2.5 flex-wrap">
-            {/* CM Slot (Vorlesung / Lecture) */}
-            {cmSlots.map((s) => (
+            {/* CM Slot (Vorlesung / Lecture — fixed badge if 1 slot, selectable dropdown if multiple slots) */}
+            {cmSlots.length === 1 && (
               <span
-                key={s.id}
-                title={`${s.day_of_week} ${s.start_time}-${s.end_time} ${s.room_location || ''}`}
+                title={`${cmSlots[0].day_of_week} ${cmSlots[0].start_time}-${cmSlots[0].end_time} ${cmSlots[0].room_location || ''}`}
                 className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30"
               >
                 <span>🏛️</span>
                 <span>{t('subjects.cm_lecture', 'CM')}:</span>
-                <span className="font-mono">{t(`days.${s.day_of_week}`, s.day_of_week.slice(0, 3))} {s.start_time}–{s.end_time}</span>
+                <span className="font-mono">{t(`days.${cmSlots[0].day_of_week}`, cmSlots[0].day_of_week.slice(0, 3))} {cmSlots[0].start_time}–{cmSlots[0].end_time}</span>
               </span>
-            ))}
+            )}
+
+            {cmSlots.length > 1 && (
+              <div
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${cmConflict
+                    ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40'
+                    : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
+                  }`}
+              >
+                <span>{cmConflict ? '⚠️' : '🏛️'}</span>
+                <span>{t('subjects.cm_lecture', 'CM')}:</span>
+                <select
+                  value={course.selected_cm_slot_id || cmSlots[0].id}
+                  onChange={(e) => onGroupChange?.(course.id, 'CM', Number(e.target.value))}
+                  className={`bg-transparent border-none text-[10px] font-semibold focus:ring-0 cursor-pointer p-0 underline ${cmConflict ? 'text-red-800 dark:text-red-200' : 'text-blue-900 dark:text-blue-200'
+                    }`}
+                >
+                  {cmSlots.map((s, idx) => {
+                    const optConflict = isCourseActive ? findSlotConflict?.(course.id, 'CM', s) : null;
+                    const tag = isCourseActive
+                      ? optConflict
+                        ? ` · ⚠ ${t('subjects.slot_occupied', 'Occupé')}`
+                        : ` · ✓ ${t('subjects.slot_free', 'Libre')}`
+                      : '';
+                    const grpLabel = s.group_name && s.group_name !== 'Promotion (Fixe)' ? `${s.group_name} ` : `#${idx + 1} `;
+                    return (
+                      <option key={s.id} value={s.id} className="text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800">
+                        {grpLabel}({t(`days.${s.day_of_week}`, s.day_of_week.slice(0, 3))} {s.start_time}–{s.end_time}){tag}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
 
             {/* TD Slot (Übung / Tutorial - 2h) */}
             {tdSlots.length === 1 && (
               <span
                 title={`${tdSlots[0].day_of_week} ${tdSlots[0].start_time}-${tdSlots[0].end_time} [${tdSlots[0].group_name || 'Groupe 1'}]`}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${
-                  tdConflict
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${tdConflict
                     ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40'
                     : 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30'
-                }`}
+                  }`}
               >
                 <span>{tdConflict ? '⚠️' : '📝'}</span>
                 <span>{t('subjects.td_tutorial', 'TD')}:</span>
@@ -277,20 +313,18 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId, findSlotCo
 
             {tdSlots.length > 1 && (
               <div
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${
-                  tdConflict
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${tdConflict
                     ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40'
                     : 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30'
-                }`}
+                  }`}
               >
                 <span>{tdConflict ? '⚠️' : '📝'}</span>
                 <span>{t('subjects.td_tutorial', 'TD')}:</span>
                 <select
                   value={course.selected_td_slot_id || tdSlots[0].id}
                   onChange={(e) => onGroupChange?.(course.id, 'TD', Number(e.target.value))}
-                  className={`bg-transparent border-none text-[10px] font-semibold focus:ring-0 cursor-pointer p-0 underline ${
-                    tdConflict ? 'text-red-800 dark:text-red-200' : 'text-purple-900 dark:text-purple-200'
-                  }`}
+                  className={`bg-transparent border-none text-[10px] font-semibold focus:ring-0 cursor-pointer p-0 underline ${tdConflict ? 'text-red-800 dark:text-red-200' : 'text-purple-900 dark:text-purple-200'
+                    }`}
                 >
                   {tdSlots.map((s) => {
                     const optConflict = isCourseActive ? findSlotConflict?.(course.id, 'TD', s) : null;
@@ -313,11 +347,10 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId, findSlotCo
             {tpSlots.length === 1 && (
               <span
                 title={`${tpSlots[0].day_of_week} ${tpSlots[0].start_time}-${tpSlots[0].end_time} [${tpSlots[0].group_name || 'Lab 1'}]`}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${
-                  tpConflict
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${tpConflict
                     ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40'
                     : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
-                }`}
+                  }`}
               >
                 <span>{tpConflict ? '⚠️' : '🧪'}</span>
                 <span>{t('subjects.tp_lab', 'TP')}:</span>
@@ -328,20 +361,18 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId, findSlotCo
 
             {tpSlots.length > 1 && (
               <div
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${
-                  tpConflict
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold border ${tpConflict
                     ? 'bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40'
                     : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
-                }`}
+                  }`}
               >
                 <span>{tpConflict ? '⚠️' : '🧪'}</span>
                 <span>{t('subjects.tp_lab', 'TP')}:</span>
                 <select
                   value={course.selected_tp_slot_id || tpSlots[0].id}
                   onChange={(e) => onGroupChange?.(course.id, 'TP', Number(e.target.value))}
-                  className={`bg-transparent border-none text-[10px] font-semibold focus:ring-0 cursor-pointer p-0 underline ${
-                    tpConflict ? 'text-red-800 dark:text-red-200' : 'text-emerald-900 dark:text-emerald-200'
-                  }`}
+                  className={`bg-transparent border-none text-[10px] font-semibold focus:ring-0 cursor-pointer p-0 underline ${tpConflict ? 'text-red-800 dark:text-red-200' : 'text-emerald-900 dark:text-emerald-200'
+                    }`}
                 >
                   {tpSlots.map((s) => {
                     const optConflict = isCourseActive ? findSlotConflict?.(course.id, 'TP', s) : null;
@@ -363,8 +394,22 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId, findSlotCo
         )}
 
         {/* Conflict alert & quick switch button */}
-        {(tdConflict || tpConflict) && (
+        {(cmConflict || tdConflict || tpConflict) && (
           <div className="flex items-center gap-2 mt-2 flex-wrap">
+            {cmConflict && (
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-500/15 border border-red-200 dark:border-red-500/30 text-[11px] text-red-700 dark:text-red-300">
+                <span>⚠ {t('subjects.cm_lecture', 'CM')}: {t('subjects.conflict_with', 'Conflit avec')} <strong>{cmConflict.courseName}</strong></span>
+                {freeCmSlot && (
+                  <button
+                    type="button"
+                    onClick={() => onGroupChange?.(course.id, 'CM', freeCmSlot.id)}
+                    className="px-2 py-0.5 rounded-md bg-red-600 hover:bg-red-500 text-white font-semibold text-[10px] transition-colors"
+                  >
+                    ⇄ {t('subjects.switch_free_group', 'Passer à')} {freeCmSlot.group_name || `${t(`days.${freeCmSlot.day_of_week}`, freeCmSlot.day_of_week.slice(0, 3))} ${freeCmSlot.start_time}`}
+                  </button>
+                )}
+              </div>
+            )}
             {tdConflict && (
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-500/15 border border-red-200 dark:border-red-500/30 text-[11px] text-red-700 dark:text-red-300">
                 <span>⚠ {t('subjects.td_tutorial', 'TD')}: {t('subjects.conflict_with', 'Conflit avec')} <strong>{tdConflict.courseName}</strong></span>
@@ -509,20 +554,37 @@ const SubjectsPage = () => {
     const handleSemesterChange = () => {
       setRefreshKey(prev => prev + 1);
     };
-    
+
     window.addEventListener('semesterChanged', handleSemesterChange);
     return () => window.removeEventListener('semesterChanged', handleSemesterChange);
   }, []);
 
   // Auto-save when status changes
   const handleStatusChange = useCallback(async (courseId, newStatus) => {
+    const course = data?.courses?.find(c => c.id === courseId);
+
+    // Semester 5 elective rule: strictly require choosing 3 courses from Semester 5
+    if (
+      data?.semester_number === 5 &&
+      course &&
+      !course.is_retake &&
+      newStatus !== null &&
+      newStatus !== 'validated'
+    ) {
+      const s5Courses = (data?.courses || []).filter(c => !c.is_retake);
+      const wasActive = Boolean(course.enrollment_status && course.enrollment_status !== 'validated');
+      const currentActiveS5 = s5Courses.filter(c => c.enrollment_status && c.enrollment_status !== 'validated').length;
+      if (s5Courses.length >= 3 && !wasActive && currentActiveS5 >= 3) {
+        alert(t('subjects.s5_elective_too_many', { required: 3 }));
+        return;
+      }
+    }
+
     setSavingId(courseId);
     try {
-      const course = data?.courses?.find(c => c.id === courseId);
-      
       if (newStatus === null) {
         if (course?.enrollment_id) {
-          await apiClient.delete(`/api/v1/enrollments/${course.enrollment_id}`);
+          await apiClient.delete(`/api/v1/enrollments/${course.id}`);
         }
       } else {
         await apiClient.post('/api/v1/enrollments', {
@@ -550,15 +612,16 @@ const SubjectsPage = () => {
     } finally {
       setSavingId(null);
     }
-  }, [data]);
+  }, [data, t]);
 
-  // Save selected TD or TP group slot
+  // Save selected CM, TD or TP group slot
   const handleGroupChange = useCallback(async (courseId, type, slotId) => {
     try {
       const course = data?.courses?.find(c => c.id === courseId);
       const payload = {
         course_id: courseId,
         status: course?.enrollment_status || 'in_progress',
+        selected_cm_slot_id: type === 'CM' ? slotId : course?.selected_cm_slot_id,
         selected_td_slot_id: type === 'TD' ? slotId : course?.selected_td_slot_id,
         selected_tp_slot_id: type === 'TP' ? slotId : course?.selected_tp_slot_id,
       };
@@ -570,11 +633,12 @@ const SubjectsPage = () => {
           courses: prev.courses.map((c) =>
             c.id === courseId
               ? {
-                  ...c,
-                  enrollment_status: c.enrollment_status || 'in_progress',
-                  selected_td_slot_id: type === 'TD' ? slotId : c.selected_td_slot_id,
-                  selected_tp_slot_id: type === 'TP' ? slotId : c.selected_tp_slot_id,
-                }
+                ...c,
+                enrollment_status: c.enrollment_status || 'in_progress',
+                selected_cm_slot_id: type === 'CM' ? slotId : c.selected_cm_slot_id,
+                selected_td_slot_id: type === 'TD' ? slotId : c.selected_td_slot_id,
+                selected_tp_slot_id: type === 'TP' ? slotId : c.selected_tp_slot_id,
+              }
               : c
           ),
           enrolled_courses: prev.courses.filter(
@@ -595,9 +659,13 @@ const SubjectsPage = () => {
     );
     activeCourses.forEach((c) => {
       const slots = c.schedule_slots || [];
-      slots
-        .filter((s) => s.session_type === 'CM')
-        .forEach((s) => list.push({ courseId: c.id, courseName: c.name, type: 'CM', slot: s }));
+      const cmSlots = slots.filter((s) => s.session_type === 'CM');
+      if (cmSlots.length === 1) {
+        list.push({ courseId: c.id, courseName: c.name, type: 'CM', slot: cmSlots[0] });
+      } else if (cmSlots.length > 1) {
+        const chosenCm = cmSlots.find((s) => s.id === c.selected_cm_slot_id) || cmSlots[0];
+        if (chosenCm) list.push({ courseId: c.id, courseName: c.name, type: 'CM', slot: chosenCm });
+      }
 
       const tdSlots = slots.filter((s) => s.session_type === 'TD');
       if (tdSlots.length > 0) {
@@ -635,15 +703,30 @@ const SubjectsPage = () => {
     );
     activeCourses.forEach((c) => {
       const slots = c.schedule_slots || [];
+      const cmSlots = slots.filter((s) => s.session_type === 'CM');
       const tdSlots = slots.filter((s) => s.session_type === 'TD');
       const tpSlots = slots.filter((s) => s.session_type === 'TP');
+      const activeCm = cmSlots.length > 1 ? (cmSlots.find((s) => s.id === c.selected_cm_slot_id) || cmSlots[0]) : null;
       const activeTd = tdSlots.find((s) => s.id === c.selected_td_slot_id) || tdSlots[0];
       const activeTp = tpSlots.find((s) => s.id === c.selected_tp_slot_id) || tpSlots[0];
+      if (activeCm && findSlotConflict(c.id, 'CM', activeCm)) count += 1;
       if (activeTd && findSlotConflict(c.id, 'TD', activeTd)) count += 1;
       if (activeTp && findSlotConflict(c.id, 'TP', activeTp)) count += 1;
     });
     return count;
   }, [data, findSlotConflict]);
+
+  // Semester 5 elective tracking (3 mandatory electives)
+  const isSemester5 = data?.semester_number === 5;
+  const s5CurrentCourses = useMemo(
+    () => (data?.courses || []).filter((c) => !c.is_retake),
+    [data]
+  );
+  const s5SelectedCount = useMemo(
+    () => s5CurrentCourses.filter((c) => c.enrollment_status && c.enrollment_status !== 'validated').length,
+    [s5CurrentCourses]
+  );
+  const s5BlocksNext = isSemester5 && s5CurrentCourses.length >= 3 && s5SelectedCount !== 3;
 
   // ── Filtered courses ────────────────────────────────────────────────────────
   const filteredCourses = data?.courses?.filter((c) => {
@@ -758,8 +841,12 @@ const SubjectsPage = () => {
           <div className="flex items-center gap-3">
             {enrolled > 0 && (
               <button
-                onClick={() => navigate('/availabilities')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-colors shadow-sm"
+                onClick={() => !s5BlocksNext && navigate('/availabilities')}
+                disabled={s5BlocksNext}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold transition-colors shadow-sm ${s5BlocksNext
+                    ? 'bg-slate-400 cursor-not-allowed opacity-70'
+                    : 'bg-violet-600 hover:bg-violet-500'
+                  }`}
               >
                 {t('nav.availabilities', 'Disponibilités')} →
               </button>
@@ -843,6 +930,37 @@ const SubjectsPage = () => {
           </div>
         ))}
       </div>
+
+      {/* ── Semester 5 Elective Rule Banner (3 mandatory subjects) ── */}
+      {isSemester5 && (
+        <div
+          className={`mb-6 flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border text-xs font-semibold ${s5CurrentCourses.length < 3
+              ? 'bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/30 text-blue-800 dark:text-blue-300'
+              : s5SelectedCount === 3
+                ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
+                : 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300'
+            }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="text-base leading-none">
+              {s5CurrentCourses.length < 3 ? 'ℹ️' : s5SelectedCount === 3 ? '✅' : '🎯'}
+            </span>
+            <div>
+              <p className="font-bold">{t('subjects.s5_elective_title')}</p>
+              <p className="font-normal opacity-85 mt-0.5">
+                {s5CurrentCourses.length < 3
+                  ? t('subjects.s5_elective_missing_catalog', { total: s5CurrentCourses.length })
+                  : s5SelectedCount === 3
+                    ? t('subjects.s5_elective_done', { required: 3 })
+                    : t('subjects.s5_elective_desc', { selected: s5SelectedCount, required: 3 })}
+              </p>
+            </div>
+          </div>
+          <span className="px-2.5 py-1 rounded-full font-bold bg-white/70 dark:bg-black/20 flex-shrink-0">
+            {s5SelectedCount} / 3
+          </span>
+        </div>
+      )}
 
       {/* ── Schedule conflict alert banner ── */}
       {conflictCount > 0 && (

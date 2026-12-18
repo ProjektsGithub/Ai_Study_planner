@@ -97,14 +97,22 @@ MessageBubble.propTypes = { msg: PropTypes.object.isRequired };
 
 // ── Main ChatBot component ───────────────────────────────────────────────────
 const ChatBot = () => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
       content: t('chatbot.welcome'),
+      isWelcome: true,
     },
   ]);
+
+  // Keep welcome message synchronized when UI language changes
+  useEffect(() => {
+    setMessages((prev) =>
+      prev.map((m) => (m.isWelcome ? { ...m, content: t('chatbot.welcome') } : m))
+    );
+  }, [lang, t]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
@@ -142,6 +150,7 @@ const ChatBot = () => {
         message: text,
         context,
         history,
+        language: lang || 'fr',
       }, { timeout: 90000 });
 
       const assistantMsg = { role: 'assistant', content: res.data.reply };
@@ -159,7 +168,7 @@ const ChatBot = () => {
     } finally {
       setLoading(false);
     }
-  }, [input, loading, messages, currentPlan, open, t]);
+  }, [input, loading, messages, currentPlan, open, t, lang]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -282,8 +291,8 @@ const ChatBot = () => {
                   borderRadius: 20, padding: '5px 10px', fontSize: 11.5,
                   color: '#6d28d9', cursor: 'pointer', transition: 'all 0.15s ease',
                 }}
-                onMouseEnter={e => e.currentTarget.style.background = '#ede9fe'}
-                onMouseLeave={e => e.currentTarget.style.background = '#f5f3ff'}
+                  onMouseEnter={e => e.currentTarget.style.background = '#ede9fe'}
+                  onMouseLeave={e => e.currentTarget.style.background = '#f5f3ff'}
                 >{s}</button>
               ))}
             </div>
