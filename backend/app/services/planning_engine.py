@@ -114,9 +114,11 @@ class PlanningEngine:
         self.subject_priorities: List[SubjectPriority] = []
     
     def load_user_data(self):
-        """Load all user data from database"""
+        """Load active (in_progress and failed/retake) user subjects and planning data from database"""
+        # Only revise subjects that are currently in progress or failed/retake (never validated)
         self.subjects = self.db.query(Subject).filter(
-            Subject.user_id == self.user_id
+            Subject.user_id == self.user_id,
+            Subject.validation_status.in_(["in_progress", "failed"]),
         ).all()
         
         self.availabilities = self.db.query(Availability).filter(
@@ -158,6 +160,7 @@ class PlanningEngine:
                 academic_profile_service._sync_courses_on_track_change(self.db, profile)
                 self.subjects = self.db.query(Subject).filter(
                     Subject.user_id == self.user_id,
+                    Subject.validation_status.in_(["in_progress", "failed"]),
                     (Subject.catalog_course_id.in_(valid_course_ids)) | (Subject.catalog_course_id == None)
                 ).all()
             else:
@@ -230,7 +233,18 @@ class PlanningEngine:
 
             for item in schedules_list:
                 cid = item.course_id
-                stype = item.session_type
+                raw_st = (item.session_type or "CM").upper().strip()
+                if raw_st in ("CM", "VL", "VORLESUNG", "LECTURE", "COURS", "COURS MAGISTRAL", "SEMINAR", "V"):
+                    stype = "CM"
+                elif raw_st in ("TD", "ÜB", "UEB", "ÜBUNG", "UEBUNG", "EXERCISE", "EXERCICE", "TUTORIAL", "TUTORIUM", "REPETITORIUM", "U", "Ü"):
+                    stype = "TD"
+                elif raw_st in ("TP", "PR", "PRAKTIKUM", "PRACTICAL", "LAB", "LABOR", "LABORATORY", "TRAVAUX PRATIQUES", "P"):
+                    stype = "TP"
+                elif raw_st in ("EXAM", "EXAMEN", "PRÜFUNG", "PRUEFUNG", "KLAUSUR"):
+                    stype = "EXAM"
+                else:
+                    stype = "CM"
+                item.session_type = stype
 
                 if stype in ["CM", "TD", "TP"] and cid:
                     enrollment = enrollment_by_course.get(cid)

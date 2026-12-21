@@ -5,6 +5,14 @@ import apiClient from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 
 // ─── Schedule conflict helpers ─────────────────────────────────────────────────
+const normalizeSessionType = (raw) => {
+  const val = String(raw || 'CM').toUpperCase().trim();
+  if (['CM', 'VL', 'VORLESUNG', 'LECTURE', 'COURS', 'COURS MAGISTRAL', 'SEMINAR', 'V'].includes(val)) return 'CM';
+  if (['TD', 'ÜB', 'UEB', 'ÜBUNG', 'UEBUNG', 'EXERCISE', 'EXERCICE', 'TUTORIAL', 'TUTORIUM', 'REPETITORIUM', 'U', 'Ü'].includes(val)) return 'TD';
+  if (['TP', 'PR', 'PRAKTIKUM', 'PRACTICAL', 'LAB', 'LABOR', 'LABORATORY', 'TRAVAUX PRATIQUES', 'P'].includes(val)) return 'TP';
+  if (['EXAM', 'EXAMEN', 'PRÜFUNG', 'PRUEFUNG', 'KLAUSUR'].includes(val)) return 'EXAM';
+  return 'CM';
+};
 const parseTimeToMinutes = (timeStr) => {
   if (!timeStr) return null;
   const parts = String(timeStr).split(':');
@@ -181,9 +189,9 @@ const CourseRow = ({ course, onStatusChange, onGroupChange, savingId, findSlotCo
   const style = course.enrollment_status ? STATUS_STYLES[course.enrollment_status] : null;
 
   const slots = course.schedule_slots || [];
-  const cmSlots = slots.filter((s) => s.session_type === 'CM');
-  const tdSlots = slots.filter((s) => s.session_type === 'TD');
-  const tpSlots = slots.filter((s) => s.session_type === 'TP');
+  const cmSlots = slots.filter((s) => normalizeSessionType(s.session_type) === 'CM');
+  const tdSlots = slots.filter((s) => normalizeSessionType(s.session_type) === 'TD');
+  const tpSlots = slots.filter((s) => normalizeSessionType(s.session_type) === 'TP');
 
   const isCourseActive = Boolean(course.enrollment_status && course.enrollment_status !== 'validated');
   const activeCmSlot = cmSlots.find((s) => s.id === course.selected_cm_slot_id) || cmSlots[0] || null;
@@ -659,7 +667,7 @@ const SubjectsPage = () => {
     );
     activeCourses.forEach((c) => {
       const slots = c.schedule_slots || [];
-      const cmSlots = slots.filter((s) => s.session_type === 'CM');
+      const cmSlots = slots.filter((s) => normalizeSessionType(s.session_type) === 'CM');
       if (cmSlots.length === 1) {
         list.push({ courseId: c.id, courseName: c.name, type: 'CM', slot: cmSlots[0] });
       } else if (cmSlots.length > 1) {
@@ -667,13 +675,13 @@ const SubjectsPage = () => {
         if (chosenCm) list.push({ courseId: c.id, courseName: c.name, type: 'CM', slot: chosenCm });
       }
 
-      const tdSlots = slots.filter((s) => s.session_type === 'TD');
+      const tdSlots = slots.filter((s) => normalizeSessionType(s.session_type) === 'TD');
       if (tdSlots.length > 0) {
         const chosenTd = tdSlots.find((s) => s.id === c.selected_td_slot_id) || tdSlots[0];
         if (chosenTd) list.push({ courseId: c.id, courseName: c.name, type: 'TD', slot: chosenTd });
       }
 
-      const tpSlots = slots.filter((s) => s.session_type === 'TP');
+      const tpSlots = slots.filter((s) => normalizeSessionType(s.session_type) === 'TP');
       if (tpSlots.length > 0) {
         const chosenTp = tpSlots.find((s) => s.id === c.selected_tp_slot_id) || tpSlots[0];
         if (chosenTp) list.push({ courseId: c.id, courseName: c.name, type: 'TP', slot: chosenTp });
@@ -703,9 +711,9 @@ const SubjectsPage = () => {
     );
     activeCourses.forEach((c) => {
       const slots = c.schedule_slots || [];
-      const cmSlots = slots.filter((s) => s.session_type === 'CM');
-      const tdSlots = slots.filter((s) => s.session_type === 'TD');
-      const tpSlots = slots.filter((s) => s.session_type === 'TP');
+      const cmSlots = slots.filter((s) => normalizeSessionType(s.session_type) === 'CM');
+      const tdSlots = slots.filter((s) => normalizeSessionType(s.session_type) === 'TD');
+      const tpSlots = slots.filter((s) => normalizeSessionType(s.session_type) === 'TP');
       const activeCm = cmSlots.length > 1 ? (cmSlots.find((s) => s.id === c.selected_cm_slot_id) || cmSlots[0]) : null;
       const activeTd = tdSlots.find((s) => s.id === c.selected_td_slot_id) || tdSlots[0];
       const activeTp = tpSlots.find((s) => s.id === c.selected_tp_slot_id) || tpSlots[0];

@@ -1367,7 +1367,17 @@ class ImportService:
                     raw_day = str(cs_data.get("day_of_week") or "Monday").strip().lower()
                     normalized_day = day_map.get(raw_day, cs_data.get("day_of_week") or "Monday")
 
-                    stype = (cs_data.get("session_type") or "CM").upper().strip()
+                    raw_stype = (cs_data.get("session_type") or "CM").upper().strip()
+                if raw_stype in ("CM", "VL", "VORLESUNG", "LECTURE", "COURS", "COURS MAGISTRAL", "SEMINAR", "V"):
+                    stype = "CM"
+                elif raw_stype in ("TD", "ÜB", "UEB", "ÜBUNG", "UEBUNG", "EXERCISE", "EXERCICE", "TUTORIAL", "TUTORIUM", "REPETITORIUM", "U", "Ü"):
+                    stype = "TD"
+                elif raw_stype in ("TP", "PR", "PRAKTIKUM", "PRACTICAL", "LAB", "LABOR", "LABORATORY", "TRAVAUX PRATIQUES", "P"):
+                    stype = "TP"
+                elif raw_stype in ("EXAM", "EXAMEN", "PRÜFUNG", "PRUEFUNG", "KLAUSUR"):
+                    stype = "EXAM"
+                else:
+                    stype = "CM"
                     raw_grp = cs_data.get("group_name")
                     if not raw_grp:
                         raw_grp = "Promotion (Fixe)" if stype == "CM" else "Groupe 1"

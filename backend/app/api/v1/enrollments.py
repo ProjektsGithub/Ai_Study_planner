@@ -159,6 +159,18 @@ async def get_my_semester_courses(
             .order_by(ClassSchedule.day_of_week, ClassSchedule.start_time)
             .all()
         )
+        def _norm_stype(raw: str) -> str:
+            val = (raw or "CM").upper().strip()
+            if val in ("CM", "VL", "VORLESUNG", "LECTURE", "COURS", "COURS MAGISTRAL", "SEMINAR", "V"):
+                return "CM"
+            if val in ("TD", "ÜB", "UEB", "ÜBUNG", "UEBUNG", "EXERCISE", "EXERCICE", "TUTORIAL", "TUTORIUM", "REPETITORIUM", "U", "Ü"):
+                return "TD"
+            if val in ("TP", "PR", "PRAKTIKUM", "PRACTICAL", "LAB", "LABOR", "LABORATORY", "TRAVAUX PRATIQUES", "P"):
+                return "TP"
+            if val in ("EXAM", "EXAMEN", "PRÜFUNG", "PRUEFUNG", "KLAUSUR"):
+                return "EXAM"
+            return "CM"
+
         for s in sched_rows:
             if s.course_id not in schedules_by_course:
                 schedules_by_course[s.course_id] = []
@@ -167,7 +179,7 @@ async def get_my_semester_courses(
                     id=s.id,
                     course_id=s.course_id,
                     course_name=s.course_name,
-                    session_type=s.session_type,
+                    session_type=_norm_stype(s.session_type),
                     group_name=s.group_name,
                     day_of_week=s.day_of_week,
                     start_time=s.start_time.strftime("%H:%M"),

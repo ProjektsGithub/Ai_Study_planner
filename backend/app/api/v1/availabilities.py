@@ -205,9 +205,22 @@ async def get_academic_schedule(
     resolved_schedules = []
     seen_course_session = {}
 
+    def _norm_stype(raw: str) -> str:
+        val = (raw or "CM").upper().strip()
+        if val in ("CM", "VL", "VORLESUNG", "LECTURE", "COURS", "COURS MAGISTRAL", "SEMINAR", "V"):
+            return "CM"
+        if val in ("TD", "ÜB", "UEB", "ÜBUNG", "UEBUNG", "EXERCISE", "EXERCICE", "TUTORIAL", "TUTORIUM", "REPETITORIUM", "U", "Ü"):
+            return "TD"
+        if val in ("TP", "PR", "PRAKTIKUM", "PRACTICAL", "LAB", "LABOR", "LABORATORY", "TRAVAUX PRATIQUES", "P"):
+            return "TP"
+        if val in ("EXAM", "EXAMEN", "PRÜFUNG", "PRUEFUNG", "KLAUSUR"):
+            return "EXAM"
+        return "CM"
+
     for item in schedules:
         cid = item.course_id
-        stype = item.session_type
+        stype = _norm_stype(item.session_type)
+        item.session_type = stype
 
         if stype in ["CM", "TD", "TP"] and cid:
             enrollment = enrollment_by_course.get(cid)

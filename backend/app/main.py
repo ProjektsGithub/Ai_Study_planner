@@ -104,6 +104,17 @@ async def lifespan(app: FastAPI):
                 ADD COLUMN IF NOT EXISTS selected_td_slot_id INTEGER REFERENCES class_schedules(id) ON DELETE SET NULL,
                 ADD COLUMN IF NOT EXISTS selected_tp_slot_id INTEGER REFERENCES class_schedules(id) ON DELETE SET NULL;
             """))
+            # Normalize legacy/localized session_type values (German/English Excel imports) into CM/TD/TP/EXAM
+            conn.execute(text("""
+                UPDATE class_schedules SET session_type = 'CM'
+                WHERE UPPER(TRIM(session_type)) IN ('VL', 'VORLESUNG', 'LECTURE', 'COURS', 'COURS MAGISTRAL', 'SEMINAR', 'V');
+                UPDATE class_schedules SET session_type = 'TD'
+                WHERE UPPER(TRIM(session_type)) IN ('ÜB', 'UEB', 'ÜBUNG', 'UEBUNG', 'EXERCISE', 'EXERCICE', 'TUTORIAL', 'TUTORIUM', 'REPETITORIUM', 'U', 'Ü');
+                UPDATE class_schedules SET session_type = 'TP'
+                WHERE UPPER(TRIM(session_type)) IN ('PR', 'PRAKTIKUM', 'PRACTICAL', 'LAB', 'LABOR', 'LABORATORY', 'TRAVAUX PRATIQUES', 'P');
+                UPDATE class_schedules SET session_type = 'EXAM'
+                WHERE UPPER(TRIM(session_type)) IN ('EXAMEN', 'PRÜFUNG', 'PRUEFUNG', 'KLAUSUR');
+            """))
     except Exception as e:
         import logging
         logging.getLogger(__name__).warning(f"Auto-migration error on startup: {e}")

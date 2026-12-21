@@ -227,33 +227,44 @@ const AvailabilityManager = () => {
                         style={{ backgroundColor: '#ffffff' }}
                       >
                         {/* Session Type & Time */}
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wide text-white shadow-sm"
-                            style={{
-                              backgroundColor:
-                                item.session_type === 'CM' ? '#2563eb' :
-                                item.session_type === 'TD' ? '#7c3aed' :
-                                item.session_type === 'TP' ? '#059669' : '#dc2626',
-                              color: '#ffffff'
-                            }}
-                          >
-                            {item.session_type === 'CM'
-                              ? `🏛️ ${t('academic.type_cm', 'Lecture (CM)')}`
-                              : item.session_type === 'TD'
-                              ? `📝 ${t('academic.type_td', 'Tutorial (TD)')}`
-                              : item.session_type === 'TP'
-                              ? `🧪 ${t('academic.type_tp', 'Lab (TP)')}`
-                              : `🎯 ${t('academic.type_exam', 'Exam')}`}
-                          </span>
+                        {(() => {
+                          const rawType = String(item.session_type || 'CM').toUpperCase().trim();
+                          const stype =
+                            ['CM', 'VL', 'VORLESUNG', 'LECTURE', 'COURS', 'COURS MAGISTRAL', 'SEMINAR', 'V'].includes(rawType) ? 'CM' :
+                            ['TD', 'ÜB', 'UEB', 'ÜBUNG', 'UEBUNG', 'EXERCISE', 'EXERCICE', 'TUTORIAL', 'TUTORIUM', 'REPETITORIUM', 'U', 'Ü'].includes(rawType) ? 'TD' :
+                            ['TP', 'PR', 'PRAKTIKUM', 'PRACTICAL', 'LAB', 'LABOR', 'LABORATORY', 'TRAVAUX PRATIQUES', 'P'].includes(rawType) ? 'TP' :
+                            ['EXAM', 'EXAMEN', 'PRÜFUNG', 'PRUEFUNG', 'KLAUSUR'].includes(rawType) ? 'EXAM' :
+                            'CM';
+                          return (
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wide text-white shadow-sm"
+                                style={{
+                                  backgroundColor:
+                                    stype === 'CM' ? '#d97706' :
+                                    stype === 'TD' ? '#9333ea' :
+                                    stype === 'TP' ? '#0284c7' : '#dc2626',
+                                  color: '#ffffff'
+                                }}
+                              >
+                                {stype === 'CM'
+                                  ? `🏛️ ${t('academic.type_cm', 'Lecture (CM)')}`
+                                  : stype === 'TD'
+                                  ? `📝 ${t('academic.type_td', 'Tutorial (TD)')}`
+                                  : stype === 'TP'
+                                  ? `🧪 ${t('academic.type_tp', 'Lab (TP)')}`
+                                  : `🎯 ${t('academic.type_exam', 'Exam')}`}
+                              </span>
 
-                          <span
-                            className="text-[11px] font-mono font-black px-2 py-0.5 rounded border border-slate-300 shadow-sm"
-                            style={{ backgroundColor: '#0f172a', color: '#38bdf8' }}
-                          >
-                            {item.start_time} – {item.end_time}
-                          </span>
-                        </div>
+                              <span
+                                className="text-[11px] font-mono font-black px-2 py-0.5 rounded border border-slate-300 shadow-sm"
+                                style={{ backgroundColor: '#0f172a', color: '#38bdf8' }}
+                              >
+                                {item.start_time} – {item.end_time}
+                              </span>
+                            </div>
+                          );
+                        })()}
 
                         <h4
                           className="font-black text-xs leading-snug pt-1"
