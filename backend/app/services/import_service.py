@@ -369,30 +369,65 @@ class ImportService:
         return prerequisites
 
     def _parse_class_schedules_sheet(self, sheet: Worksheet) -> List[Dict[str, Any]]:
-        """Parse ClassSchedules sheet"""
+        """Parse ClassSchedules sheet (supports both header-named and legacy positional formats)."""
         schedules = []
-        rows = list(sheet.iter_rows(min_row=2, values_only=True))
-        
-        for i, row in enumerate(rows, start=2):
+        all_rows = list(sheet.iter_rows(min_row=1, values_only=True))
+        if len(all_rows) < 2:
+            return schedules
+
+        header_row = all_rows[0]
+        header_map = {
+            str(h).strip().lower(): idx
+            for idx, h in enumerate(header_row)
+            if h is not None and str(h).strip()
+        }
+        use_headers = any(k in header_map for k in ("semester_name", "day_of_week", "session_type", "course_code"))
+
+        def col(row, *names, convert_type=None):
+            for name in names:
+                if name in header_map:
+                    return self._get_cell_value(row, header_map[name], convert_type)
+            return None
+
+        for i, row in enumerate(all_rows[1:], start=2):
             if not row or not any(row):
                 continue
-            
-            schedules.append({
-                "program_name": self._get_cell_value(row, 0),
-                "track_name": self._get_cell_value(row, 1),
-                "semester_number": self._get_cell_value(row, 2, int),
-                "course_code": self._get_cell_value(row, 3),
-                "course_name": self._get_cell_value(row, 4),
-                "day_of_week": self._get_cell_value(row, 5),
-                "start_time": self._get_cell_value(row, 6),
-                "end_time": self._get_cell_value(row, 7),
-                "session_type": self._get_cell_value(row, 8) or "CM",
-                "room_location": self._get_cell_value(row, 9),
-                "group_name": self._get_cell_value(row, 10),
-                "is_fixed": self._get_cell_value(row, 11),
-                "_row": i
-            })
-        
+
+            if use_headers:
+                schedules.append({
+                    "program_name": col(row, "program_name", "program", "study_program"),
+                    "program_code": col(row, "program_code"),
+                    "track_name": col(row, "track_name", "academic_track", "track"),
+                    "semester_name": col(row, "semester_name", "semester"),
+                    "semester_number": col(row, "semester_number", "sem_number", convert_type=int),
+                    "course_code": col(row, "course_code", "code"),
+                    "course_name": col(row, "course_name", "course", "subject_name"),
+                    "day_of_week": col(row, "day_of_week", "day", "weekday"),
+                    "start_time": col(row, "start_time", "start"),
+                    "end_time": col(row, "end_time", "end"),
+                    "session_type": col(row, "session_type", "type") or "CM",
+                    "room_location": col(row, "room_location", "room", "location"),
+                    "group_name": col(row, "group_name", "group"),
+                    "is_fixed": col(row, "is_fixed"),
+                    "_row": i,
+                })
+            else:
+                schedules.append({
+                    "program_name": self._get_cell_value(row, 0),
+                    "track_name": self._get_cell_value(row, 1),
+                    "semester_number": self._get_cell_value(row, 2, int),
+                    "course_code": self._get_cell_value(row, 3),
+                    "course_name": self._get_cell_value(row, 4),
+                    "day_of_week": self._get_cell_value(row, 5),
+                    "start_time": self._get_cell_value(row, 6),
+                    "end_time": self._get_cell_value(row, 7),
+                    "session_type": self._get_cell_value(row, 8) or "CM",
+                    "room_location": self._get_cell_value(row, 9),
+                    "group_name": self._get_cell_value(row, 10),
+                    "is_fixed": self._get_cell_value(row, 11),
+                    "_row": i,
+                })
+
         return schedules
     
     def _get_cell_value(self, row: tuple, index: int, convert_type=None):
@@ -1300,37 +1335,74 @@ class ImportService:
             # 10. Create ClassSchedules
             for cs_data in import_data.get("class_schedules", []):
                 prog_name = cs_data.get("program_name")
-                program = program_map.get(prog_name) or self.db.query(StudyProgram).filter(
-                    StudyProgram.name == prog_name, StudyProgram.is_deleted == False
-                ).first()
+                program = None
+                track = None
+                semester = None
+
+                if prog_name:
+                    program = program_map.get(prog_name) or self.db.query(StudyProgram).filter(
+                        StudyProgram.name == prog_name, StudyProgram.is_deleted == False
+                    ).first()
 
                 if not program and cs_data.get("program_code"):
                     program = self.db.query(StudyProgram).filter(
                         StudyProgram.code == cs_data.get("program_code"), StudyProgram.is_deleted == False
                     ).first()
 
-                if program:
-                    track_name = cs_data.get("track_name")
-                    track = track_map.get(track_name) if track_name else None
-                    if not track and track_name:
-                        track = self.db.query(AcademicTrack).filter(
-                            AcademicTrack.name == track_name,
-                            AcademicTrack.is_deleted == False
+                # Fallback resolution via semester_name or course_code (when sheet omits program_name)
+                sem_name = cs_data.get("semester_name")
+                if not semester and sem_name:
+                    semester = self.db.query(Semester).filter(
+                        (Semester.name == sem_name) | (Semester.name_de == sem_name),
+                        Semester.is_deleted == False,
+                    ).order_by(Semester.id.desc()).first()
+
+                if not semester and cs_data.get("course_code"):
+                    matched_c = self.db.query(Course).filter(
+                        Course.code == cs_data.get("course_code"),
+                        Course.is_deleted == False,
+                    ).order_by(Course.id.desc()).first()
+                    if matched_c and matched_c.semester_id:
+                        semester = self.db.query(Semester).filter(
+                            Semester.id == matched_c.semester_id,
+                            Semester.is_deleted == False,
                         ).first()
 
-                    sem_num = cs_data.get("semester_number")
-                    semester = None
-                    if track and sem_num:
-                        semester = semester_map.get(f"{track.id}_{sem_num}") or self.db.query(Semester).filter(
-                            Semester.academic_track_id == track.id,
-                            Semester.semester_number == sem_num,
-                            Semester.is_deleted == False
-                        ).first()
-                    elif sem_num:
-                        semester = self.db.query(Semester).filter(
-                            Semester.semester_number == sem_num,
-                            Semester.is_deleted == False
-                        ).first()
+                if semester and not track and semester.academic_track_id:
+                    track = self.db.query(AcademicTrack).filter(
+                        AcademicTrack.id == semester.academic_track_id,
+                        AcademicTrack.is_deleted == False,
+                    ).first()
+
+                if track and not program and track.study_program_id:
+                    program = self.db.query(StudyProgram).filter(
+                        StudyProgram.id == track.study_program_id,
+                        StudyProgram.is_deleted == False,
+                    ).first()
+
+                if program:
+                    if not track:
+                        track_name = cs_data.get("track_name")
+                        track = track_map.get(track_name) if track_name else None
+                        if not track and track_name:
+                            track = self.db.query(AcademicTrack).filter(
+                                AcademicTrack.name == track_name,
+                                AcademicTrack.is_deleted == False
+                            ).first()
+
+                    if not semester:
+                        sem_num = cs_data.get("semester_number")
+                        if track and sem_num:
+                            semester = semester_map.get(f"{track.id}_{sem_num}") or self.db.query(Semester).filter(
+                                Semester.academic_track_id == track.id,
+                                Semester.semester_number == sem_num,
+                                Semester.is_deleted == False
+                            ).first()
+                        elif sem_num:
+                            semester = self.db.query(Semester).filter(
+                                Semester.semester_number == sem_num,
+                                Semester.is_deleted == False
+                            ).first()
 
                     def parse_time_val(t_val):
                         if isinstance(t_val, time):
@@ -1368,16 +1440,16 @@ class ImportService:
                     normalized_day = day_map.get(raw_day, cs_data.get("day_of_week") or "Monday")
 
                     raw_stype = (cs_data.get("session_type") or "CM").upper().strip()
-                if raw_stype in ("CM", "VL", "VORLESUNG", "LECTURE", "COURS", "COURS MAGISTRAL", "SEMINAR", "V"):
-                    stype = "CM"
-                elif raw_stype in ("TD", "ÜB", "UEB", "ÜBUNG", "UEBUNG", "EXERCISE", "EXERCICE", "TUTORIAL", "TUTORIUM", "REPETITORIUM", "U", "Ü"):
-                    stype = "TD"
-                elif raw_stype in ("TP", "PR", "PRAKTIKUM", "PRACTICAL", "LAB", "LABOR", "LABORATORY", "TRAVAUX PRATIQUES", "P"):
-                    stype = "TP"
-                elif raw_stype in ("EXAM", "EXAMEN", "PRÜFUNG", "PRUEFUNG", "KLAUSUR"):
-                    stype = "EXAM"
-                else:
-                    stype = "CM"
+                    if raw_stype in ("CM", "VL", "VORLESUNG", "LECTURE", "COURS", "COURS MAGISTRAL", "SEMINAR", "V"):
+                        stype = "CM"
+                    elif raw_stype in ("TD", "ÜB", "UEB", "ÜBUNG", "UEBUNG", "EXERCISE", "EXERCICE", "TUTORIAL", "TUTORIUM", "REPETITORIUM", "U", "Ü"):
+                        stype = "TD"
+                    elif raw_stype in ("TP", "PR", "PRAKTIKUM", "PRACTICAL", "LAB", "LABOR", "LABORATORY", "TRAVAUX PRATIQUES", "P"):
+                        stype = "TP"
+                    elif raw_stype in ("EXAM", "EXAMEN", "PRÜFUNG", "PRUEFUNG", "KLAUSUR"):
+                        stype = "EXAM"
+                    else:
+                        stype = "CM"
                     raw_grp = cs_data.get("group_name")
                     if not raw_grp:
                         raw_grp = "Promotion (Fixe)" if stype == "CM" else "Groupe 1"
