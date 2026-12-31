@@ -329,13 +329,12 @@ class AcademicProfileService:
         for oe in old_enrollments:
             db.delete(oe)
 
-        # 4. Delete old subjects linked to catalog courses that do NOT belong to this track/semester
+        # 4. Delete old or orphaned subjects that do NOT belong to this track/semester
         old_subjects = (
             db.query(Subject)
             .filter(
                 Subject.user_id == profile.user_id,
-                Subject.catalog_course_id != None,
-                ~Subject.catalog_course_id.in_(valid_course_ids)
+                (Subject.catalog_course_id == None) | (~Subject.catalog_course_id.in_(valid_course_ids))
             )
             .all()
         )

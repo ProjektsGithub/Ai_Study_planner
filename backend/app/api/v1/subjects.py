@@ -65,12 +65,61 @@ async def list_subjects(
     db: Session = Depends(get_db)
 ):
     """
-    Get all subjects for the current user.
-    
-    Returns list of subjects ordered by priority (descending) and name.
+    Get active subjects for the current user, strictly scoped to their
+    active academic track and current/retake semesters when configured.
     """
+    from app.models.student_profile import StudentProfile
+    from app.models.semester import Semester
+    from app.models.course import Course
+
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == current_user.id).first()
+
+    if profile and profile.cursus_id and profile.current_semester:
+        sem_numbers = [profile.current_semester] + (profile.retake_semesters or [])
+        valid_sem_ids = [
+            s.id for s in db.query(Semester.id).filter(
+                Semester.academic_track_id == profile.cursus_id,
+                Semester.semester_number.in_(sem_numbers),
+                Semester.is_deleted == False
+            ).all()
+        ]
+        valid_course_ids = [
+            c.id for c in db.query(Course.id).filter(
+                Course.semester_id.in_(valid_sem_ids),
+                Course.is_deleted == False
+            ).all()
+        ] if valid_sem_ids else []
+
+        if valid_course_ids:
+            subjects = db.query(Subject).filter(
+                Subject.user_id == current_user.id,
+                Subject.catalog_course_id.in_(valid_course_ids),
+                Subject.validation_status.in_(["in_progress", "failed"]),
+            ).order_by(
+                Subject.priority.desc(),
+                Subject.name
+            ).all()
+
+            if not subjects:
+                from app.services.academic_profile_service import academic_profile_service
+                academic_profile_service._sync_courses_on_track_change(db, profile)
+                subjects = db.query(Subject).filter(
+                    Subject.user_id == current_user.id,
+                    Subject.catalog_course_id.in_(valid_course_ids),
+                    Subject.validation_status.in_(["in_progress", "failed"]),
+                ).order_by(
+                    Subject.priority.desc(),
+                    Subject.name
+                ).all()
+
+            return {
+                "subjects": subjects,
+                "total": len(subjects)
+            }
+
     subjects = db.query(Subject).filter(
-        Subject.user_id == current_user.id
+        Subject.user_id == current_user.id,
+        Subject.validation_status.in_(["in_progress", "failed"]),
     ).order_by(
         Subject.priority.desc(),
         Subject.name

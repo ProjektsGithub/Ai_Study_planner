@@ -152,7 +152,7 @@ class PlanningEngine:
 
             filtered = [
                 s for s in self.subjects
-                if s.catalog_course_id is None or s.catalog_course_id in valid_course_ids
+                if s.catalog_course_id in valid_course_ids
             ]
 
             if not filtered and valid_course_ids:
@@ -161,7 +161,7 @@ class PlanningEngine:
                 self.subjects = self.db.query(Subject).filter(
                     Subject.user_id == self.user_id,
                     Subject.validation_status.in_(["in_progress", "failed"]),
-                    (Subject.catalog_course_id.in_(valid_course_ids)) | (Subject.catalog_course_id == None)
+                    Subject.catalog_course_id.in_(valid_course_ids)
                 ).all()
             else:
                 self.subjects = filtered
